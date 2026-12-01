@@ -1474,8 +1474,7 @@ function Mult111Panel({ digits, at, answer, carry, uid }: {
   );
 }
 
-function Mult111Diagram() {
-  const n = "4213";
+function Mult111Diagram({ n = "4213" }: { n?: string }) {
   const digits = `00${n}00`.split("");
   /* Sum each group of three, right to left, carrying as the book does. */
   const panels: { at: number; answer: string; carry: number }[] = [];
@@ -1495,7 +1494,7 @@ function Mult111Diagram() {
       <div className="bd-flagcap">two zeros either side · slide a 3-digit window right → left</div>
       <div className="bd-flagrow bd-flagrow-3">
         {panels.map((p, i) => (
-          <Mult111Panel key={i} digits={digits} at={p.at} answer={p.answer} carry={p.carry} uid={`m111${i}`} />
+          <Mult111Panel key={i} digits={digits} at={p.at} answer={p.answer} carry={p.carry} uid={`m111${n}${i}`} />
         ))}
       </div>
       <div className="bd-flaganswer">{total}</div>
@@ -2040,7 +2039,7 @@ export const BOOK_DIAGRAMS: Partial<Record<string, (p: { lang: Lang }) => React.
   subtractionGeneral: ({ lang }: { lang: Lang }) => <SubGenFig a="624" b="347" lang={lang} />,
   mult11: Mult11Diagram,
   mult12to19: () => <FlagStagesFig n="243" flag={4} />,
-  mult111: Mult111Diagram,
+  mult111: () => <Mult111Diagram />,
   balancing: ({ lang }: { lang: Lang }) => <BalanceFig segs={[24, 51, 39]} lang={lang} />,
   additionGeneral: FriendsAddFig,
   digitsum: Ds512,
@@ -2138,6 +2137,8 @@ export const BOOK_DIAGRAMS2: Partial<Record<string, (p: { lang: Lang }) => React
   balancing: ({ lang }: { lang: Lang }) => <BalanceFig segs={[20, 76, 8, 35, 143, 46]} lang={lang} />,
   mult1x: ({ lang }: { lang: Lang }) => <Mult1xFig a={19} b={16} lang={lang} />,
   mult12to19: () => <FlagStagesFig n="5437" flag={5} setup />,
+  /* book p.59: the same window, now with carries */
+  mult111: () => <Mult111Diagram n="8756" />,
 };
 export const BOOK_DIAGRAM_EQ2: Partial<Record<string, string>> = {
   mult11: "825 × 11",
@@ -2162,6 +2163,7 @@ export const BOOK_DIAGRAM_EQ2: Partial<Record<string, string>> = {
   balancing: "20 | 76 | 8 | 35 | 143 | 46",
   mult1x: "19 × 16",
   mult12to19: "5437 × 15  (flag = 5)",
+  mult111: "8756 × 111",
 };
 
 /* A card the book puts before the examples (e.g. "Numbers are friends to each other"). */
