@@ -4906,7 +4906,8 @@ header .header-home + .header-title{ margin-left:-10px; }
 .vt-key:active{ transform:translateY(2px); box-shadow:0 1px 0 #1d1b33; }
 .vt-key.back{ background:#f1eef8; grid-column:span 2; }
 .vt-key.go{ background:#9ad35b; font-size:17px; grid-column:span 3; }
-.vt-key.go:disabled{ opacity:.4; cursor:default; }
+.vt-key:disabled{ opacity:.45; cursor:default; box-shadow:0 3px 0 #1d1b33; transform:none; }
+.vt-share:disabled{ opacity:.45; cursor:default; }
 .vt-note{ text-align:center; font-size:11.5px; font-weight:700; opacity:.65; }
 .vt-reveal-head{ text-align:center; font-weight:900; font-size:15px; margin-bottom:6px; }
 .vt-reveal ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }

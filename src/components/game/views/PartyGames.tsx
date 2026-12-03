@@ -54,14 +54,15 @@ function readRec(g: PartyGame): Record_ {
 /* returns true when this game set a new best */
 function saveRec(g: PartyGame, won: boolean, value: number): boolean {
   const r = readRec(g);
-  const better = g === "bingo" || isRaceGame(g) ? won && value > 0 && (r.best === 0 || value < r.best) : g === "buzz" ? value > r.best : false;
+  const better = g === "bingo" || isRaceGame(g) ? won && value > 0 && (r.best === 0 || value < r.best) : g === "buzz" || g === "vault" ? value > r.best : false;
   const next: Record_ = { plays: r.plays + 1, wins: r.wins + (won ? 1 : 0), best: better ? value : r.best };
   try { localStorage.setItem(recKey(g), JSON.stringify(next)); } catch {}
   return better;
 }
 function recChip(g: PartyGame, r: Record_, ja: boolean): string | null {
   if (!r.plays) return null;
-  if (g === "tug" || g === "tower" || g === "target" || g === "vault" || isTurfGame(g)) return ja ? `🏆 ${r.wins}勝 / ${r.plays}回` : `🏆 ${r.wins} won of ${r.plays}`;
+  if (g === "vault") return ja ? `🔓 ${r.wins}勝 / ${r.plays}回・ベスト ${r.best}点` : `🔓 ${r.wins} won of ${r.plays} · best ${r.best} pts`;
+  if (g === "tug" || g === "tower" || g === "target" || isTurfGame(g)) return ja ? `🏆 ${r.wins}勝 / ${r.plays}回` : `🏆 ${r.wins} won of ${r.plays}`;
   if (g === "buzz") return ja ? `⭐ ベスト ${r.best}/${BUZZ_QS}` : `⭐ Best ${r.best}/${BUZZ_QS}`;
   if (isRaceGame(g)) return r.best ? (ja ? `🏁 ${r.wins}勝・最速 ${r.best}秒` : `🏁 ${r.wins} wins · fastest ${r.best}s`) : (ja ? `🏁 ${r.wins}勝 / ${r.plays}回` : `🏁 ${r.wins} won of ${r.plays}`);
   return r.best ? (ja ? `🎯 ${r.wins}勝・最速 ${r.best}問` : `🎯 ${r.wins} wins · fastest ${r.best} calls`) : (ja ? `🎯 ${r.plays}回挑戦` : `🎯 ${r.plays} tries`);
@@ -599,8 +600,9 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
                     : game === "space" ? `${p.score}/${RACE_GOAL.space} ${ja ? "こ" : "blasts"}`
                     : game === "river" ? `${p.score}/${RACE_GOAL.river} ${ja ? "ジャンプ" : "hops"}`
                     : game === "tower" ? `🧱 ${p.score}${room.tower?.by[p.key]?.gold ? ` · ✨${room.tower.by[p.key].gold}` : ""}`
+                    : game === "vault" ? `🔓 ${room.vault?.results.filter((x) => x.by === p.key).length ?? 0}`
                     : isTurfGame(game) ? `${p.score} ${ja ? "点" : "pts"} · 🎨${room.turf?.by[p.key]?.tiles ?? 0}${room.turf?.by[p.key]?.lines ? ` · 🔒${room.turf.by[p.key].lines}` : ""}`
-                    : `${p.score} ${game === "target" || game === "vault" ? (ja ? "点" : "pts") : game === "bingo" ? (ja ? "マス" : "marks") : (ja ? "回" : "pulls")}`}</span>
+                    : `${p.score} ${game === "target" ? (ja ? "点" : "pts") : game === "bingo" ? (ja ? "マス" : "marks") : (ja ? "回" : "pulls")}`}</span>
                 </li>
               ))}
             </ol>
@@ -696,9 +698,11 @@ function resultTitle(room: PartyRoomView, ja: boolean, myTeam: 0 | 1, myKey?: st
   if (room.game === "vault" && room.vault) {
     const n = room.vault.results.filter((x) => x.cracked).length, pts = room.vault.total;
     const solo = room.players.length <= 1;
-    if (n >= 5) return ja ? `全部の金庫をあけた！${pts}点` : `Every vault cracked! ${pts} pts`;
     if (!n) return ja ? "金庫はあかなかった… もう一回！" : "The vaults held firm… try again!";
-    return ja ? `${solo ? "" : "チームで"}5つ中${n}つの金庫をあけた！${pts}点` : `${solo ? "You" : "Your team"} cracked ${n} of 5 vaults! ${pts} pts`;
+    /* the score never splits from its unit */
+    const score = <span style={{ whiteSpace: "nowrap" }}>{ja ? ` ${pts}点` : ` ${pts} pts`}</span>;
+    if (n >= 5) return <>{ja ? "全部の金庫をあけた！" : "Every vault cracked!"}{score}</>;
+    return <>{ja ? `${solo ? "" : "チームで"}金庫を${n}つあけた！` : `${solo ? "You" : "Your team"} cracked ${n} of 5 vaults!`}{score}</>;
   }
   if (isTurfGame(room.game) && room.turf) {
     const ws = room.turf.winnerKeys.map((k) => room.players.find((p) => p.key === k)).filter(Boolean) as PartyRoomView["players"];
