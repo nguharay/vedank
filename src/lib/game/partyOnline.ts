@@ -13,6 +13,7 @@ import {
   type PartyGame, type PartyPlayer, type PartyState, type PartyView,
 } from "./party";
 import { targetInfo, targetPuzzle, tDecode, tRun, tAttemptStr, TARGET_MAX_TRIES } from "./target";
+import { vaultInfo, vaultPuzzle, vaultDeal, vaultMoveStr, VAULT_MAX_GUESSES } from "./vault";
 
 /* tower ledger: add `by` to one counter in state.waves (missing counts as 0) */
 const bumpSql = (code: string, round: number, key: string, by: number) => raw`
@@ -355,6 +356,35 @@ export async function targetPartyRoom(userId: string, code: string, round: numbe
   await getDb().execute(raw`
     update party_rooms
        set state = jsonb_set(state, '{wins}', coalesce(state->'wins', '[]'::jsonb) || to_jsonb(${tAttemptStr(round, userId, now, steps)}::text)),
+           updated_at = now()
+     where code = ${row.code}::text and (state->>'round')::int = ${st.round}::int`);
+  const fresh = await load(row.code);
+  return fresh ? view(fresh, userId) : { error: "No such room." };
+}
+
+/* Vault Crackers: a guess ("g", the number) or sharing one of my clues with
+   the team ("s", the clue's index), for the vault on now. One append each;
+   the clock, the cracks and the score all follow from the moves. */
+export async function vaultPartyRoom(userId: string, code: string, round: number, kind: string, value: number): Promise<PartyRoomView | { error: string }> {
+  const row = await load(code);
+  if (!row) return { error: "No such room." };
+  const st = row.state as PartyState;
+  if (st.game !== "vault" || !(userId in st.players) || st.startAt === null) return { error: "Not in this game." };
+  if ((kind !== "g" && kind !== "s") || !Number.isInteger(value) || value < 0 || value > 99_999) return { error: "wrong" };
+  const now = Date.now();
+  const info = vaultInfo(st.seed, st.startAt, st.wins, now);
+  if (info.over || info.phase !== "play" || info.r !== round) return view(row, userId);
+  if (kind === "g") {
+    if (st.wins.filter((w) => w?.startsWith(`g|${round}|${userId}|`)).length >= VAULT_MAX_GUESSES) return view(row, userId);
+  } else {
+    const ids = Object.entries(st.players).sort((a, b) => a[1].joinedAt - b[1].joinedAt).map(([id]) => id);
+    const mine = vaultDeal(vaultPuzzle(st.seed, round).clues.length, ids.indexOf(userId), ids.length);
+    if (!mine.includes(value)) return { error: "wrong" };
+    if (info.rounds[round].shared.some((m) => m.v === value)) return view(row, userId);
+  }
+  await getDb().execute(raw`
+    update party_rooms
+       set state = jsonb_set(state, '{wins}', coalesce(state->'wins', '[]'::jsonb) || to_jsonb(${vaultMoveStr(kind, round, userId, now, value)}::text)),
            updated_at = now()
      where code = ${row.code}::text and (state->>'round')::int = ${st.round}::int`);
   const fresh = await load(row.code);

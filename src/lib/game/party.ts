@@ -23,9 +23,10 @@
    client draws it. */
 import { raceQuestion, type ChoiceRound } from "./minigames";
 import { targetInfo, targetPuzzle, tText } from "./target";
+import { vaultInfo, vaultPuzzle, vaultDeal, vaultDripped, VAULT_DRIP_MS, VAULT_DRIP_START } from "./vault";
 
-export type PartyGame = "tug" | "buzz" | "bingo" | "space" | "river" | "tower" | "turf" | "turfteam" | "target";
-export const PARTY_GAMES: PartyGame[] = ["target", "turf", "turfteam", "tower", "tug", "buzz", "bingo", "space", "river"];
+export type PartyGame = "tug" | "buzz" | "bingo" | "space" | "river" | "tower" | "turf" | "turfteam" | "target" | "vault";
+export const PARTY_GAMES: PartyGame[] = ["vault", "target", "turf", "turfteam", "tower", "tug", "buzz", "bingo", "space", "river"];
 
 /* 🎨 Turf War: one grid for the whole room, every tile carrying a sum. Answer
    a tile's sum to paint it your colour; a tile someone else holds asks a
@@ -351,6 +352,7 @@ export function partyStatus(st: PartyState, now: number): PartyStatus {
   if (st.game === "bingo") return bingoInfo(st, now).over ? "done" : "playing";
   if (isRaceGame(st.game)) return raceInfo(st, now).over ? "done" : "playing";
   if (st.game === "target") return targetInfo(st.seed, st.startAt, st.wins, now).over ? "done" : "playing";
+  if (st.game === "vault") return vaultInfo(st.seed, st.startAt, st.wins, now).over ? "done" : "playing";
   return st.q >= BUZZ_QS ? "done" : "playing";
 }
 
@@ -364,6 +366,7 @@ export const PARTY_NAMES: Record<PartyGame, [string, string, string]> = {
   turf: ["🎨", "Turf War", "計算ナワバリ"],
   turfteam: ["🟥", "Turf War: Teams", "ナワバリ チーム戦"],
   target: ["🏹", "Target Hunt", "ねらいうち計算"],
+  vault: ["🔐", "Vault Crackers", "金庫やぶり"],
 };
 
 /* ---------- what a phone draws ----------
@@ -398,6 +401,18 @@ export type PartyView = {
     reveal: { key: string; value: number; text: string; pts: number; exact: boolean; bonus: boolean }[] | null;
     solution: string | null;
   } | null;
+  /* vault crackers: this vault's clock, my clues (and the shared ones), the
+     team's wrong guesses; in the reveal, the secret and every clue */
+  vault: {
+    r: number; phase: "play" | "reveal"; endsAt: number; nextAt: number;
+    digits: number; clueCount: number; solo: boolean; nextClueAt: number | null;
+    myClues: { i: number; en: string; ja: string; shared: boolean }[];
+    shared: { i: number; en: string; ja: string; by: string }[];
+    wrong: { key: string; v: number }[]; myGuesses: number;
+    holders: { key: string; n: number }[];
+    crackedBy: string | null; answer: number | null; allClues: { en: string; ja: string }[] | null;
+    results: { cracked: boolean; pts: number }[]; total: number;
+  } | null;
   turf: (TurfInfo & { tiles: { owner: string | null; team: 0 | 1 | null; lock: number; v: number; gold: boolean }[]; winnerKeys: string[]; by: Record<string, TurfPlayer>; finaleOn: boolean }) | null;
 };
 
@@ -406,12 +421,13 @@ export function buildPartyView(st: PartyState, o: { code: string; hostId: string
   const keyOf = new Map(entries.map(([id], i) => [id, `p${i}`]));
   const buzzScore = (id: string) => st.wins.filter((w) => w === id).length;
   const tInfo = st.game === "target" && st.startAt !== null ? targetInfo(st.seed, st.startAt, st.wins, o.now) : null;
+  const vInfo = st.game === "vault" && st.startAt !== null ? vaultInfo(st.seed, st.startAt, st.wins, o.now) : null;
   return {
     code: o.code, game: st.game, status: partyStatus(st, o.now), isHost: o.hostId === o.viewerId, inRoom: o.viewerId in st.players,
     now: o.now, startAt: st.startAt, seed: st.seed, round: st.round, mySlot: st.players[o.viewerId]?.slot ?? 0,
     players: entries.map(([id, p]) => ({
       key: keyOf.get(id)!, name: p.name, team: p.team, done: p.done, me: id === o.viewerId, host: id === o.hostId,
-      score: st.game === "target" ? (tInfo?.total[id] ?? 0) : st.game === "buzz" ? buzzScore(id) : st.game === "bingo" ? marksOf(p.done) : st.game === "tower" ? towerPlayer(st, id).height : isTurfGame(st.game) ? turfPlayer(st, id).score : p.done, cpu: id.startsWith("cpu:") || undefined,
+      score: st.game === "target" ? (tInfo?.total[id] ?? 0) : st.game === "vault" ? (vInfo?.total ?? 0) : st.game === "buzz" ? buzzScore(id) : st.game === "bingo" ? marksOf(p.done) : st.game === "tower" ? towerPlayer(st, id).height : isTurfGame(st.game) ? turfPlayer(st, id).score : p.done, cpu: id.startsWith("cpu:") || undefined,
     })),
     tower: st.game === "tower" && st.startAt !== null ? (() => {
       const info = towerInfo(st, o.now);
@@ -441,6 +457,32 @@ export function buildPartyView(st: PartyState, o: { code: string; hostId: string
         reveal: showAll ? entries.filter(([id]) => b[id]).map(([id]) => ({ key: keyOf.get(id)!, value: b[id].value, text: tText(pz.nums, b[id].steps), pts: b[id].pts, exact: b[id].exact, bonus: b[id].bonus }))
           .sort((x, y) => y.pts - x.pts) : null,
         solution: showAll ? tText(pz.nums, pz.best) : null,
+      };
+    })() : null,
+    vault: vInfo ? (() => {
+      const pz = vaultPuzzle(st.seed, vInfo.r);
+      const n = entries.length, j = entries.findIndex(([id]) => id === o.viewerId);
+      const solo = n <= 1;
+      const cur = vInfo.rounds[vInfo.r];
+      const sharedIdx = new Set(cur.shared.map((m) => m.v));
+      const mine = solo ? Array.from({ length: vaultDripped(pz.clues.length, vInfo.start, o.now) }, (_, i) => i) : j < 0 ? [] : vaultDeal(pz.clues.length, j, n);
+      const reveal = vInfo.phase === "reveal";
+      const dripped = solo ? vaultDripped(pz.clues.length, vInfo.start, o.now) : 0;
+      return {
+        r: vInfo.r, phase: vInfo.phase, endsAt: vInfo.endsAt, nextAt: vInfo.nextAt,
+        digits: String(pz.secret).length, clueCount: pz.clues.length, solo,
+        nextClueAt: solo && dripped < pz.clues.length ? vInfo.start + (dripped - VAULT_DRIP_START + 1) * VAULT_DRIP_MS : null,
+        myClues: mine.map((i) => ({ i, en: pz.clues[i].en, ja: pz.clues[i].ja, shared: sharedIdx.has(i) })),
+        shared: cur.shared.filter((m, k, a) => a.findIndex((x) => x.v === m.v) === k && pz.clues[m.v] && !mine.includes(m.v))
+          .map((m) => ({ i: m.v, en: pz.clues[m.v].en, ja: pz.clues[m.v].ja, by: keyOf.get(m.id) ?? "?" })),
+        wrong: cur.wrong.map((m) => ({ key: keyOf.get(m.id) ?? "?", v: m.v })),
+        myGuesses: st.wins.filter((w) => w?.startsWith(`g|${vInfo.r}|${o.viewerId}|`)).length,
+        holders: solo ? [] : entries.map(([id], k) => ({ key: keyOf.get(id)!, n: vaultDeal(pz.clues.length, k, n).length })),
+        crackedBy: cur.by ? keyOf.get(cur.by) ?? null : null,
+        answer: reveal ? pz.secret : null,
+        allClues: reveal ? pz.clues.map((c) => ({ en: c.en, ja: c.ja })) : null,
+        results: vInfo.rounds.slice(0, reveal ? vInfo.r + 1 : vInfo.r).map((x) => ({ cracked: x.cracked, pts: x.pts })),
+        total: vInfo.total,
       };
     })() : null,
     tug: st.game === "tug" && st.startAt !== null ? tugInfo(st, o.now) : null,
