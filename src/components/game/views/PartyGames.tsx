@@ -21,6 +21,7 @@ import {
 import { soloStart, soloAnswer, soloTick, soloWrong, soloThrow, soloTarget, soloVault, SOLO_LEVELS, SOLO_ME, type SoloLevel } from "@/lib/game/partySolo";
 import { TARGET_ROUNDS, tEncode, type TStep } from "@/lib/game/target";
 import { TargetStage } from "./TargetStage";
+import { useRoomPoll } from "../useRoomPoll";
 import { VaultStage } from "./VaultStage";
 import { VAULT_ROUNDS } from "@/lib/game/vault";
 import { TowerStage } from "./TowerStage";
@@ -251,18 +252,27 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solo, level]);
+  /* online: check in at the pace the moment needs (see useRoomPoll). A poll
+     still on its way when the player leaves must not put the room back:
+     that made Back look like it did nothing on the results screen. */
+  useRoomPoll(roomCode, async (alive) => {
+    const r = await partyRoomAction(roomCode!);
+    if (alive() && r) take(r);
+    return r ? `${r.status}|${r.game}|${r.round}|${r.players.length}` : null;
+  }, () => {
+    const st = room?.status;
+    if (st === "lobby") return 2000;
+    if (st === "done") return 2500;
+    if (roomGame === "buzz") return 500;                            /* "answered!" has to arrive fast */
+    if (roomGame === "target" || roomGame === "vault") return 1500; /* thinking games */
+    return 1000;
+  }, () => room?.status === "lobby" || room?.status === "done");
+  /* the on-screen clock (local only, no server calls) */
   useEffect(() => {
     if (!roomCode) return;
-    /* a poll still on its way when the player leaves must not put the room
-       back: that made Back look like it did nothing on the results screen */
-    let live = true;
-    const poll = setInterval(async () => {
-      try { const r = await partyRoomAction(roomCode); if (live && r) take(r); } catch {}
-    }, roomGame === "buzz" ? 500 : 1000);   /* the buzzer needs "answered!" to arrive fast */
     const tick = setInterval(() => setNow(clock() + offset.current), 100);
-    return () => { live = false; clearInterval(poll); clearInterval(tick); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomCode, roomGame]);
+    return () => clearInterval(tick);
+  }, [roomCode]);
   useEffect(() => () => { if (lockTimer.current) clearTimeout(lockTimer.current); }, []);
   /* the app's Back button / gesture: out of a game or room → the party menu */
   const inRoom = !!room;

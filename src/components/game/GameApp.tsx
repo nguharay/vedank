@@ -1,6 +1,7 @@
 "use client";
 import { FestiveBanner } from "./FestiveBanner";
 import { HomeBanner } from "./HomeBanner";
+import { useRoomPoll } from "./useRoomPoll";
 
 import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { flushSync } from "react-dom";
@@ -2362,18 +2363,13 @@ export function GameApp({
   }, [ttt, tttMode, view]);
   /* Online: poll the room while it is on screen. Tic-tac-toe does not need
      a socket; a move every few seconds is the whole traffic. */
-  useEffect(() => {
-    if (view !== "ttt" || tttMode !== "online" || !tttRoom) return;
-    const code = tttRoom.code;
-    const id = setInterval(async () => {
-      try {
-        const r = await tttRoomAction(code);
-        if (r) applyRoom(r);
-      } catch {}
-    }, 1000);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, tttMode, tttRoom?.code]);
+  /* Slower in the waiting room and after the game (see useRoomPoll). */
+  useRoomPoll(view === "ttt" && tttMode === "online" ? tttRoom?.code : null, async (alive) => {
+    const r = await tttRoomAction(tttRoom!.code);
+    if (alive() && r) applyRoom(r);
+    return r ? r.rev : null;
+  }, () => (!tttRoom?.guestName ? 2000 : ttt?.winner ? 2500 : 1000),
+  () => !tttRoom?.guestName || !!ttt?.winner);
   async function shareTttRoom() {
     if (!tttRoom) return;
     const url = `${SITE_URL}/?ttt=${tttRoom.code}`;

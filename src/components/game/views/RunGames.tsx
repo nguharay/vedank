@@ -5,6 +5,7 @@ import { RunResults } from "./RunResults";
 import { track } from "@/lib/analytics";
 import { SITE_URL } from "@/lib/site";
 import { Mascot } from "../Mascot";
+import { useRoomPoll } from "../useRoomPoll";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
 import {
@@ -626,14 +627,17 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
 
   /* Poll the room; tick a local clock for the countdown and timer. */
   const roomCode = room?.code;
+  /* a late poll must not bring a room back after Leave (useRoomPoll's alive) */
+  useRoomPoll(roomCode, async (alive) => {
+    const r = await raceRoomAction(roomCode!);
+    if (alive() && r) take(r);
+    return r ? `${r.status}|${r.players.length}` : null;
+  }, () => (room?.status === "lobby" ? 2000 : room?.status === "done" ? 2500 : 1000),
+  () => room?.status === "lobby" || room?.status === "done");
   useEffect(() => {
     if (!roomCode) return;
-    let live = true;   /* a late poll must not bring a room back after Leave */
-    const poll = setInterval(async () => {
-      try { const r = await raceRoomAction(roomCode); if (live && r) take(r); } catch {}
-    }, 1000);
     const tick = setInterval(() => setNow(Date.now() + offset.current), 100);
-    return () => { live = false; clearInterval(poll); clearInterval(tick); };
+    return () => clearInterval(tick);
   }, [roomCode]);
   useEffect(() => () => { if (stumbleTimer.current) clearTimeout(stumbleTimer.current); }, []);
 

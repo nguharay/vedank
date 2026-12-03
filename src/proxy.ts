@@ -35,5 +35,11 @@ export const proxy = auth((req) => {
 // Keep this list explicit rather than a negative-lookahead pattern —
 // simpler to reason about, and avoids the whole app matching by accident.
 export const config = {
-  matcher: ["/", "/admin", "/classroom", "/r/:id*", "/c/:code*", "/try", "/login", "/signup", "/forgot-password", "/reset-password/:token*"],
+  matcher: [
+    /* "/" is public, so for the game's own server calls (every one checks
+       the session itself) the proxy would only decode the session a second
+       time. Rooms poll often, so skip it for them: page loads still go
+       through here, which keeps the session cookie fresh. */
+    { source: "/", missing: [{ type: "header", key: "next-action" }] },
+    "/admin", "/classroom", "/r/:id*", "/c/:code*", "/try", "/login", "/signup", "/forgot-password", "/reset-password/:token*"],
 };
