@@ -411,7 +411,7 @@ export type PartyView = {
     wrong: { key: string; v: number }[]; myGuesses: number;
     holders: { key: string; n: number }[];
     crackedBy: string | null; answer: number | null; allClues: { en: string; ja: string }[] | null;
-    results: { cracked: boolean; pts: number }[]; total: number;
+    results: { cracked: boolean; pts: number; by: string | null }[]; total: number;
   } | null;
   turf: (TurfInfo & { tiles: { owner: string | null; team: 0 | 1 | null; lock: number; v: number; gold: boolean }[]; winnerKeys: string[]; by: Record<string, TurfPlayer>; finaleOn: boolean }) | null;
 };
@@ -481,7 +481,7 @@ export function buildPartyView(st: PartyState, o: { code: string; hostId: string
         crackedBy: cur.by ? keyOf.get(cur.by) ?? null : null,
         answer: reveal ? pz.secret : null,
         allClues: reveal ? pz.clues.map((c) => ({ en: c.en, ja: c.ja })) : null,
-        results: vInfo.rounds.slice(0, reveal ? vInfo.r + 1 : vInfo.r).map((x) => ({ cracked: x.cracked, pts: x.pts })),
+        results: vInfo.rounds.slice(0, reveal ? vInfo.r + 1 : vInfo.r).map((x) => ({ cracked: x.cracked, pts: x.pts, by: x.by ? keyOf.get(x.by) ?? null : null })),
         total: vInfo.total,
       };
     })() : null,

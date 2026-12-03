@@ -67,7 +67,7 @@ function Board({ room, ja, now, onMove }: Props) {
       <div className="vt-top">
         <span className="vt-round mono">{ja ? `金庫 ${v.r + 1}/${VAULT_ROUNDS}` : `Vault ${v.r + 1}/${VAULT_ROUNDS}`}</span>
         <span className="vt-score mono">⭐ {v.total}</span>
-        <span className={`vt-clock mono${playing && secs(v.endsAt) <= 15 ? " hot" : ""}`}>⏱ {playing ? secs(v.endsAt) : secs(v.nextAt)}s</span>
+        <span className={`vt-clock mono${playing && secs(v.endsAt) <= 15 ? " hot" : ""}`}>⏱ {v.phase === "play" ? secs(v.endsAt) : secs(v.nextAt)}s</span>
       </div>
 
       <div key={shake} className={`vt-door${shake ? " shake" : ""}${v.crackedBy ? " open" : ""}${v.answer !== null && !v.crackedBy ? " fail" : ""}`}>
@@ -113,7 +113,7 @@ function Board({ room, ja, now, onMove }: Props) {
 
           <div className="vt-pad">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫"].map((d) => (
-              <button key={d} className={`vt-key mono${d === "⌫" ? " back" : ""}`} onClick={() => press(d)}
+              <button key={d} className={`vt-key mono${d === "⌫" ? " back" : ""}`} onClick={() => press(d)} disabled={!playing}
                 aria-label={d === "⌫" ? (ja ? "けす" : "Delete") : d}>{d}</button>
             ))}
             <button className="vt-key go" onClick={open} disabled={!playing || entry.length !== v.digits || left <= 0}>{ja ? "あける" : "Open"}</button>

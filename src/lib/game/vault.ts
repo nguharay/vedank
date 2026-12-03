@@ -137,7 +137,7 @@ export function vaultPuzzle(seed: number, r: number): VPuzzle {
   for (let tries = 0; tries < 80 && !made; tries++) {
     const n = lo + Math.floor(rand() * (hi - lo + 1));
     if (n % 10 === 0 && rand() < 0.8) continue;
-    const pool = cluesFor(n, r, rand).sort(() => rand() - 0.5);
+    const pool = cluesFor(n, r, rand).filter((c) => c.test(n)).sort(() => rand() - 0.5);
     let cand = all;
     const chosen: VClue[] = [];
     for (const c of pool) {
@@ -148,9 +148,9 @@ export function vaultPuzzle(seed: number, r: number): VPuzzle {
       chosen.push(c); cand = next;
       if (cand.length === 1) break;
     }
-    if (cand.length !== 1) continue;
+    if (cand.length !== 1 || cand[0] !== n) continue;
     /* drop any clue the others already cover */
-    for (let i = chosen.length - 1; i >= 0 && chosen.length > 3; i--) {
+    for (let i = chosen.length - 1; i >= 0; i--) {
       const without = chosen.filter((_, j) => j !== i);
       if (fits(without) === 1) chosen.splice(i, 1);
     }
@@ -215,7 +215,7 @@ export function vaultInfo(seed: number, startAt: number, wins: (string | null)[]
       if (m.t > deadline) break;
       if (m.v === secret) { crack = m; break; }
       wrong.push(m);
-      deadline -= VAULT_PENALTY_MS;
+      deadline = Math.max(m.t, deadline - VAULT_PENALTY_MS);   /* never ends before the guess that cost it */
     }
     const endsAt = crack ? crack.t : deadline;
     const shared = moves.filter((m) => m.kind === "s" && m.r === r && m.t >= start && m.t <= endsAt);
