@@ -26,6 +26,7 @@ import {
   type PartyGame, type PartyPlayer, type PartyState,
 } from "./party";
 import { targetInfo, targetPuzzle, tRun, tAttemptStr, TARGET_GRACE_MS, type TStep } from "./target";
+import { vaultInfo, vaultMoveStr, VAULT_MAX_GUESSES } from "./vault";
 
 export type SoloLevel = 0 | 1 | 2;
 export const SOLO_LEVELS: { id: SoloLevel; en: string; ja: string; icon: string }[] = [
@@ -82,7 +83,8 @@ export function soloStart(game: PartyGame, ja: boolean, myName: string, round: n
   const startAt = now + PARTY_COUNTDOWN_MS;
   const p = (name: string, team: 0 | 1, i: number): PartyPlayer => ({ name, joinedAt: i, slot: 1000 + i * 37, team, done: 0 });
   const players: Record<string, PartyPlayer> = { [SOLO_ME]: p(myName, 0, 0) };
-  const cpus = game === "tug" ? 1 : game === "bingo" ? BINGO_CPUS[level] : 3;
+  /* Vault Crackers alone is just me and the clues */
+  const cpus = game === "vault" ? 0 : game === "tug" ? 1 : game === "bingo" ? BINGO_CPUS[level] : 3;
   for (let i = 0; i < cpus; i++) players[`cpu:${i}`] = p(CPU_NAMES[i][ja ? 1 : 0], 1, i + 1);
   /* the team turf game: me and the first CPU in red against the other two */
   if (game === "turfteam") players["cpu:0"].team = 0;
@@ -341,4 +343,13 @@ export function soloTarget(st: PartyState, now: number, round: number, steps: TS
   const info = targetInfo(st.seed, st.startAt, st.wins, now);
   if (info.phase !== "play" || info.r !== round || !tRun(targetPuzzle(st.seed, round).nums, steps)) return st;
   return { ...st, wins: [...st.wins, tAttemptStr(round, SOLO_ME, now, steps)] };
+}
+
+/* Vault Crackers: my guess for the vault on now (the same checks the server makes) */
+export function soloVault(st: PartyState, now: number, round: number, guess: number): PartyState {
+  if (st.game !== "vault" || st.startAt === null || partyStatus(st, now) !== "playing") return st;
+  const info = vaultInfo(st.seed, st.startAt, st.wins, now);
+  if (info.phase !== "play" || info.r !== round || !Number.isInteger(guess) || guess < 0 || guess > 99_999) return st;
+  if (st.wins.filter((w) => w?.startsWith(`g|${round}|${SOLO_ME}|`)).length >= VAULT_MAX_GUESSES) return st;
+  return { ...st, wins: [...st.wins, vaultMoveStr("g", round, SOLO_ME, now, guess)] };
 }

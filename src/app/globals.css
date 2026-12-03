@@ -4875,3 +4875,43 @@ header .header-home + .header-title{ margin-left:-10px; }
 .tg-sol{ margin-top:8px; font-size:12.5px; font-weight:800; text-align:center; background:#fff6cf; border-radius:10px; padding:6px 8px; }
 .tg-next{ margin-top:8px; text-align:center; font-size:12px; font-weight:800; opacity:.7; }
 .party-target .party-stage{ height:auto; min-height:240px; overflow:visible; border:0; border-radius:18px; }
+
+/* ---- 🔐 Vault Crackers ---- */
+.vt{ display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:18px; background:linear-gradient(160deg,#f3efe4,#eef3fb); border:2px solid #1d1b33; color:#1d1b33; }
+.vt-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; font-weight:900; }
+.vt-round{ opacity:.7; }
+.vt-clock.hot{ color:#e8452c; animation:tg-pulse 1s ease-in-out infinite; }
+.vt-door{ position:relative; display:flex; align-items:center; justify-content:center; gap:12px; padding:14px 12px; border-radius:16px; background:linear-gradient(145deg,#4a4e69,#2b2d42); border:3px solid #1d1b33; box-shadow:inset 0 0 0 4px #8d99ae, 0 4px 0 #1d1b33; }
+.vt-door.shake{ animation:vt-shake .45s ease-in-out; }
+.vt-door.open{ background:linear-gradient(145deg,#2E8B57,#1f6b40); }
+.vt-door.fail{ background:linear-gradient(145deg,#7a5c61,#4a3a3e); }
+.vt-lock{ font-size:28px; }
+.vt-dials{ display:flex; gap:6px; }
+.vt-dial{ width:44px; height:56px; display:grid; place-items:center; border-radius:10px; background:#1d1b33; color:#8d99ae; font-size:30px; font-weight:900; border:2px solid #8d99ae; }
+.vt-dial.set{ color:#ffd84a; border-color:#ffd84a; }
+.vt-head{ font-size:13px; font-weight:900; margin-bottom:2px; }
+.vt-head small{ font-weight:700; opacity:.65; }
+.vt-clues{ display:flex; flex-direction:column; gap:6px; }
+.vt-clue{ display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; border:2px solid #1d1b33; border-radius:12px; padding:8px 10px; font-size:14px; font-weight:800; line-height:1.3; }
+.vt-clue.locked{ justify-content:center; background:#e6e2d6; border-style:dashed; color:#6b6680; font-size:12.5px; }
+.vt-clue.team{ background:#eaf6ff; border-color:#5bc8f5; }
+.vt-clue em{ font-style:normal; font-size:11px; font-weight:900; color:#2E8B57; white-space:nowrap; }
+.vt-clue.team em{ color:#2a7fb0; }
+.vt-share{ flex:none; font-size:11.5px; font-weight:900; padding:5px 9px; border-radius:99px; border:2px solid #1d1b33; background:#ffd84a; color:#1d1b33; cursor:pointer; }
+.vt-holders{ font-size:11.5px; font-weight:700; opacity:.7; text-align:center; }
+.vt-wrong{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800; }
+.vt-wrong span{ background:#ffe1dc; border:1.5px solid #e8452c; border-radius:8px; padding:1px 7px; text-decoration:line-through; color:#b2321f; }
+.vt-pad{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+.vt-key{ height:42px; border-radius:12px; border:2px solid #1d1b33; background:#fff; font-size:22px; font-weight:900; color:#1d1b33; box-shadow:0 3px 0 #1d1b33; cursor:pointer; }
+.vt-key:active{ transform:translateY(2px); box-shadow:0 1px 0 #1d1b33; }
+.vt-key.back{ background:#f1eef8; grid-column:span 2; }
+.vt-key.go{ background:#9ad35b; font-size:17px; grid-column:span 3; }
+.vt-key.go:disabled{ opacity:.4; cursor:default; }
+.vt-note{ text-align:center; font-size:11.5px; font-weight:700; opacity:.65; }
+.vt-reveal-head{ text-align:center; font-weight:900; font-size:15px; margin-bottom:6px; }
+.vt-reveal ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
+.vt-reveal li{ background:#fff; border:2px solid #d8d2ea; border-radius:10px; padding:6px 9px; font-size:13px; font-weight:700; }
+.vt-next{ margin-top:8px; text-align:center; font-size:12px; font-weight:800; opacity:.7; }
+@keyframes vt-shake{ 0%,100%{ transform:translateX(0) } 20%{ transform:translateX(-8px) } 40%{ transform:translateX(7px) } 60%{ transform:translateX(-5px) } 80%{ transform:translateX(3px) } }
+@media (prefers-reduced-motion: reduce){ .vt-door.shake{ animation:none; } }
+.party-vault .party-stage{ height:auto; min-height:240px; overflow:visible; border:0; border-radius:18px; }

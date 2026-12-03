@@ -11,16 +11,18 @@ import { Answers } from "./RunGames";
 import { PlanetArt, planetFor } from "./SpaceBlaster";
 import { track } from "@/lib/analytics";
 import {
-  partyCreateAction, partyJoinAction, partyRoomAction, partyStartAction, partyAnswerAction, partySwitchAction, partyThrowAction, partyTargetAction,
+  partyCreateAction, partyJoinAction, partyRoomAction, partyStartAction, partyAnswerAction, partySwitchAction, partyThrowAction, partyTargetAction, partyVaultAction,
 } from "@/lib/actions/game-actions";
 import {
   PARTY_NAMES, PARTY_GAMES, PARTY_ROOM_MAX, RACE_GOAL, isRaceGame, myPartyQuestion, TUG_WIN, BUZZ_QS, BUZZ_Q_MS, BINGO_CALLS, BINGO_CALL_MS, BINGO_LINES,
   bingoCalls, marksOf,
   buzzQuestion, buildPartyView, joinErrorText, roomLink, isTurfGame, turfQuestionFor, TURF_LINE_BONUS, type PartyGame, type PartyState, type PartyView as PartyRoomView,
 } from "@/lib/game/party";
-import { soloStart, soloAnswer, soloTick, soloWrong, soloThrow, soloTarget, SOLO_LEVELS, SOLO_ME, type SoloLevel } from "@/lib/game/partySolo";
+import { soloStart, soloAnswer, soloTick, soloWrong, soloThrow, soloTarget, soloVault, SOLO_LEVELS, SOLO_ME, type SoloLevel } from "@/lib/game/partySolo";
 import { TARGET_ROUNDS, tEncode, type TStep } from "@/lib/game/target";
 import { TargetStage } from "./TargetStage";
+import { VaultStage } from "./VaultStage";
+import { VAULT_ROUNDS } from "@/lib/game/vault";
 import { TowerStage } from "./TowerStage";
 import { TurfStage } from "./TurfStage";
 
@@ -59,7 +61,7 @@ function saveRec(g: PartyGame, won: boolean, value: number): boolean {
 }
 function recChip(g: PartyGame, r: Record_, ja: boolean): string | null {
   if (!r.plays) return null;
-  if (g === "tug" || g === "tower" || g === "target" || isTurfGame(g)) return ja ? `🏆 ${r.wins}勝 / ${r.plays}回` : `🏆 ${r.wins} won of ${r.plays}`;
+  if (g === "tug" || g === "tower" || g === "target" || g === "vault" || isTurfGame(g)) return ja ? `🏆 ${r.wins}勝 / ${r.plays}回` : `🏆 ${r.wins} won of ${r.plays}`;
   if (g === "buzz") return ja ? `⭐ ベスト ${r.best}/${BUZZ_QS}` : `⭐ Best ${r.best}/${BUZZ_QS}`;
   if (isRaceGame(g)) return r.best ? (ja ? `🏁 ${r.wins}勝・最速 ${r.best}秒` : `🏁 ${r.wins} wins · fastest ${r.best}s`) : (ja ? `🏁 ${r.wins}勝 / ${r.plays}回` : `🏁 ${r.wins} won of ${r.plays}`);
   return r.best ? (ja ? `🎯 ${r.wins}勝・最速 ${r.best}問` : `🎯 ${r.wins} wins · fastest ${r.best} calls`) : (ja ? `🎯 ${r.plays}回挑戦` : `🎯 ${r.plays} tries`);
@@ -281,7 +283,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
   const me = room?.players.find((p) => p.me);
   const buzzOpen = !!room?.buzz && status === "playing" && now >= room.buzz.qAt && room.buzz.q < BUZZ_QS;
   const q = !room || status !== "playing" ? null
-    : room.game === "bingo" || room.game === "target" ? null
+    : room.game === "bingo" || room.game === "target" || room.game === "vault" ? null
     : room.game === "buzz" ? (buzzOpen ? buzzQuestion(room.seed, room.buzz!.q) : null)
     : isRaceGame(room.game) && myDone >= RACE_GOAL[room.game] ? null
     : isTurfGame(room.game) ? (sel !== null && room.turf ? turfQuestionFor(room.seed, sel, room.turf.tiles[sel].v, room.turf.tiles[sel].gold, room.turf.tiles[sel].owner !== null) : null)
@@ -298,7 +300,8 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
     celebrated.current = room.round;
     const r = room.round;
     setTimeout(() => setResultsFor(r), room.startAt === null ? 0 : 1400);
-    const won = room.game === "tug" ? room.tug?.winner === me?.team
+    const won = room.game === "vault" ? (room.vault?.results.filter((x) => x.cracked).length ?? 0) >= 3
+      : room.game === "tug" ? room.tug?.winner === me?.team
       : isTurfGame(room.game) ? !!me && !!room.turf?.winnerKeys.includes(me.key)
       : isRaceGame(room.game) && room.race?.winnerKey ? room.race.winnerKey === me?.key
       : room.game === "bingo" ? (room.bingo?.winnerKey ? room.bingo.winnerKey === me?.key : !!me && Math.max(...room.players.map((p) => p.score)) === me.score && me.score > 0)
@@ -435,6 +438,19 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
     try { const res = await partyTargetAction(room.code, r, tEncode(steps)); if (!("error" in res)) take(res); } catch {}
   }
 
+  /* vault crackers: a guess, or sharing one of my clues */
+  async function vaultMove(kind: "g" | "s", r: number, value: number) {
+    if (!room?.vault) return;
+    if (solo) {
+      const st = soloRef.current;
+      if (!st || kind !== "g") return;
+      soloRef.current = soloVault(st, clock(), r, value);
+      take(soloView(soloRef.current));
+      return;
+    }
+    try { const res = await partyVaultAction(room.code, r, kind, value); if (!("error" in res)) take(res); } catch {}
+  }
+
   /* tower: drop one of my wrecking balls on a rival's tower */
   async function throwBall(targetKey: string) {
     if (!room?.tower || status !== "playing" || !me || targetKey === me.key) return;
@@ -512,6 +528,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
           {status === "playing" && room.race && `⏱ ${secsLeft(room.race.endsAt)}s`}
           {status === "playing" && room.tower && (room.tower.bossOn ? `⚡ ${secsLeft(room.tower.endsAt)}s` : `⏱ ${secsLeft(room.tower.endsAt)}s`)}
           {status === "playing" && room.turf && (room.turf.finaleOn ? `💥 ${secsLeft(room.turf.endsAt)}s` : `⏱ ${secsLeft(room.turf.endsAt)}s`)}
+          {status === "playing" && room.vault && `🔐 ${Math.min(VAULT_ROUNDS, room.vault.r + 1)}/${VAULT_ROUNDS}`}
           {status === "playing" && room.target && `🏹 ${Math.min(TARGET_ROUNDS, room.target.r + 1)}/${TARGET_ROUNDS}`}
           {status === "lobby" && `👥 ${n}`}
         </span>
@@ -527,6 +544,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
         {game === "space" && <SpaceRaceStage room={room} ja={ja} ranked={ranked} pulse={fx?.kind === "pull" ? fx.k : 0} />}
         {game === "river" && <FrogRaceStage ja={ja} ranked={ranked} pulse={fx?.kind === "pull" ? fx.k : 0} />}
         {game === "bingo" && <BingoStage room={room} ja={ja} now={now} mask={myDone} lock={lock} wrongCell={lock ? picked : null} onMark={markCell} />}
+        {game === "vault" && room.vault && <VaultStage room={room} ja={ja} now={now} onMove={vaultMove} />}
         {game === "target" && room.target && <TargetStage room={room} ja={ja} now={now} onTry={tryTarget} />}
         {game === "tower" && <TowerStage room={room} ja={ja} now={now} pulse={fx?.kind === "pull" ? fx.k : 0} onThrow={throwBall} />}
         {isTurfGame(game) && <TurfStage room={room} ja={ja} now={now} sel={sel} onSel={(i) => { if (!lock) { setSel(i); setPicked(null); haptic(8); } }} prompts={turfPrompts} />}
@@ -582,7 +600,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
                     : game === "river" ? `${p.score}/${RACE_GOAL.river} ${ja ? "ジャンプ" : "hops"}`
                     : game === "tower" ? `🧱 ${p.score}${room.tower?.by[p.key]?.gold ? ` · ✨${room.tower.by[p.key].gold}` : ""}`
                     : isTurfGame(game) ? `${p.score} ${ja ? "点" : "pts"} · 🎨${room.turf?.by[p.key]?.tiles ?? 0}${room.turf?.by[p.key]?.lines ? ` · 🔒${room.turf.by[p.key].lines}` : ""}`
-                    : `${p.score} ${game === "target" ? (ja ? "点" : "pts") : game === "bingo" ? (ja ? "マス" : "marks") : (ja ? "回" : "pulls")}`}</span>
+                    : `${p.score} ${game === "target" || game === "vault" ? (ja ? "点" : "pts") : game === "bingo" ? (ja ? "マス" : "marks") : (ja ? "回" : "pulls")}`}</span>
                 </li>
               ))}
             </ol>
@@ -651,6 +669,7 @@ function GamePicker({ current, ja, canPick, busy, onPick, label }: {
 }
 
 function blurb(g: PartyGame, ja: boolean) {
+  if (g === "vault") return ja ? "チームで金庫の暗証番号をあてよう。ヒントは一人ひとりちがう。話し合って、みんなのヒントを合わせよう！" : "A team game. Everyone gets different clues to a vault's secret number. Talk it through and crack it together!";
   if (g === "target") return ja ? "5つの数と ＋−×÷ でターゲット（100〜2000）をねらおう。ぴったりなら10点、いちばん短い計算に+2！" : "Hit the target (100 to 2000) with five numbers and + − × ÷. Exact scores 10, the shortest working +2!";
   if (g === "turf") return ja ? `みんなで1つの盤。計算に答えてマスをぬろう。1列そろえると${TURF_LINE_BONUS}点＋ロック。最後の15秒は大乱戦！` : `One board for everyone. Answer a tile's sum to paint it, steal theirs with a harder one. A full line locks and scores +${TURF_LINE_BONUS}. The last 15 s are chaos!`;
   if (g === "turfteam") return ja ? "あかぐみ 対 しろぐみで盤をぬりあう。クラス対抗にぴったり！" : "Red vs White paint the same board. Made for class vs class!";
@@ -664,6 +683,7 @@ function blurb(g: PartyGame, ja: boolean) {
 
 function resultIcon(room: PartyRoomView, myTeam: 0 | 1, myKey?: string) {
   if (isTurfGame(room.game)) return room.turf?.winnerKeys.includes(myKey ?? "") ? "🎨" : "🖌️";
+  if (room.game === "vault") { const n = room.vault?.results.filter((x) => x.cracked).length ?? 0; return n >= 5 ? "💎" : n >= 3 ? "🔓" : "🔐"; }
   if (room.game === "target") { const top = Math.max(...room.players.map((p) => p.score)); return room.players.find((p) => p.key === myKey)?.score === top && top > 0 ? "🏹" : "🎯"; }
   if (room.game === "tug") return room.tug?.winner === "draw" ? "🤝" : room.tug?.winner === myTeam ? "🏆" : "💪";
   if (room.game === "tower") return room.tower?.winnerKeys.includes(myKey ?? "") ? "🏯" : "🧱";
@@ -673,6 +693,13 @@ function resultIcon(room: PartyRoomView, myTeam: 0 | 1, myKey?: string) {
   return room.players.find((p) => p.key === myKey)?.score === top && top > 0 ? "🥇" : "🔔";
 }
 function resultTitle(room: PartyRoomView, ja: boolean, myTeam: 0 | 1, myKey?: string) {
+  if (room.game === "vault" && room.vault) {
+    const n = room.vault.results.filter((x) => x.cracked).length, pts = room.vault.total;
+    const solo = room.players.length <= 1;
+    if (n >= 5) return ja ? `全部の金庫をあけた！${pts}点` : `Every vault cracked! ${pts} pts`;
+    if (!n) return ja ? "金庫はあかなかった… もう一回！" : "The vaults held firm… try again!";
+    return ja ? `${solo ? "" : "チームで"}5つ中${n}つの金庫をあけた！${pts}点` : `${solo ? "You" : "Your team"} cracked ${n} of 5 vaults! ${pts} pts`;
+  }
   if (isTurfGame(room.game) && room.turf) {
     const ws = room.turf.winnerKeys.map((k) => room.players.find((p) => p.key === k)).filter(Boolean) as PartyRoomView["players"];
     if (!ws.length) return ja ? "だれもぬれなかった…" : "Nobody painted a tile…";
