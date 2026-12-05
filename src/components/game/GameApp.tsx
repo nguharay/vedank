@@ -3035,6 +3035,15 @@ export function GameApp({
         ))}
       </div>
 
+      {/* 🎄 in a game the page behind is covered, so a light snowfall drifts over
+          the screen instead: small, see-through, and never in the way of a tap */}
+      {xmas && !onMenus && (
+        <div className="snow-over" aria-hidden="true">
+          {sakura.map((s, i) => (
+            <span key={i} style={{ left: `${(s.left * 7 + 13) % 98}%`, animationDelay: `-${s.delay + i * 1.3}s`, animationDuration: `${s.duration + 3}s`, fontSize: `${15 + (s.size % 9)}px`, "--sway": `${s.sway / 2}px` } as React.CSSProperties}>❄</span>
+          ))}
+        </div>
+      )}
       <div className="sakura-field">
         {sakura.map((s, i) => (
           <span
