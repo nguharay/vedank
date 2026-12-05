@@ -109,9 +109,12 @@ const INDIAN_BEATS = 6 - 1 + WISH_BEATS * 2 + 1;
 
 /* the two songs take turns: each time the music starts, the other one */
 type Track = { events: Ev[]; loopBeats: number; beat: number };
+/* the Indian track is set aside for now (to come back later): set this to
+   true and the two songs take turns again */
+const INDIAN_ON = false;
 const TRACKS: Track[] = [
   { events: JINGLE_EVENTS, loopBeats: LOOP_BEATS, beat: BEAT },
-  { events: INDIAN_EVENTS, loopBeats: INDIAN_BEATS, beat: 0.36 },
+  ...(INDIAN_ON ? [{ events: INDIAN_EVENTS, loopBeats: INDIAN_BEATS, beat: 0.36 }] : []),
 ];
 let track = 0, nextTrack = 0;
 
