@@ -1,5 +1,6 @@
 "use client";
 import { FestiveBanner } from "./FestiveBanner";
+import { isXmasSeason } from "@/lib/season";
 import { HomeBanner } from "./HomeBanner";
 import { useRoomPoll } from "./useRoomPoll";
 
@@ -382,7 +383,11 @@ export function GameApp({
     setTimeout(() => setToasts((t) => t.filter((tt) => tt.id !== id)), 1000);
   }
 
-  const sparkleGlyphs = ["✦", "✧", "⋆", "✺", "✴"];
+  /* 🎄 December: snow and stars instead of leaves (set after mount, so the
+     server's page and the first client render agree) */
+  const [xmas, setXmas] = useState(false);
+  useEffect(() => { const t0 = setTimeout(() => setXmas(isXmasSeason(Date.now())), 0); return () => clearTimeout(t0); }, []);
+  const sparkleGlyphs = xmas ? ["❄", "✦", "⭐", "❅", "✧"] : ["✦", "✧", "⋆", "✺", "✴"];
 
   const sakura = useMemo(() => {
     const rnd = seededRandom(0x5a4a);
@@ -2989,7 +2994,7 @@ export function GameApp({
   /* the peeking buddy: not inside a game or a battle (nothing to say there),
      with a dot when something is waiting to be claimed or fixed */
   return (
-    <div id="app" data-skin={skin.skinId}>
+    <div id="app" data-skin={skin.skinId} data-season={xmas ? "xmas" : undefined}>
       <div className="sparkle-field">
         {sparkles.map((s, i) => (
           <span
@@ -3013,7 +3018,7 @@ export function GameApp({
               "--sway": `${s.sway}px`,
             } as React.CSSProperties}
           >
-            🍁
+            {xmas ? (i % 4 === 3 ? "⭐" : "❄️") : "🍁"}
           </span>
         ))}
       </div>

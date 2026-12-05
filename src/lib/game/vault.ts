@@ -231,5 +231,5 @@ export function vaultInfo(seed: number, startAt: number, wins: (string | null)[]
 }
 
 /* playing alone: how many clues are out by now */
-export const vaultDripped = (clues: number, start: number, now: number) =>
-  Math.min(clues, VAULT_DRIP_START + Math.max(0, Math.floor((now - start) / VAULT_DRIP_MS)));
+export const vaultDripped = (clues: number, start: number, now: number, dripMs = VAULT_DRIP_MS) =>
+  Math.min(clues, VAULT_DRIP_START + Math.max(0, Math.floor((now - start) / dripMs)));
