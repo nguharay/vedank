@@ -411,3 +411,13 @@ export async function competitionBoardAction(competitionId: string) {
   const userId = await requireUserId();
   return leaderboard(userId, competitionId);
 }
+
+/* Delete my account and everything in it (progress, rooms, friends, classes:
+   every table cascades from users). The app and store rules require this to
+   be possible from inside the app. The phone signs out right after. */
+export async function deleteMyAccountAction(confirm: string) {
+  const userId = await requireUserId();
+  if (confirm !== "DELETE") return { error: "confirm" as const };
+  await getDb().delete(users).where(eq(users.id, userId));
+  return { ok: true as const };
+}

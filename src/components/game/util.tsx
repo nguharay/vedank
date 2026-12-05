@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { nativeHaptic } from "@/lib/native";
 
 export function ri(a: number, b: number) {
   return Math.floor(Math.random() * (b - a + 1)) + a;
@@ -73,6 +74,8 @@ export function msUntilUTCMidnight() {
 }
 
 export function haptic(pattern: number | number[]) {
+  /* in the store app, the phone's own haptics (iPhones have no navigator.vibrate) */
+  if (nativeHaptic(pattern)) return;
   if (typeof navigator !== "undefined" && "vibrate" in navigator) {
     try {
       navigator.vibrate(pattern);

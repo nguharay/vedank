@@ -2,6 +2,7 @@
 import { FestiveBanner } from "./FestiveBanner";
 import { isXmasSeason } from "@/lib/season";
 import { armXmasMusic, disarmXmasMusic, setXmasQuiet } from "./xmasMusic";
+import { initNativeApp, setNativeAtHome } from "@/lib/native";
 import { HomeBanner } from "./HomeBanner";
 import { useRoomPoll } from "./useRoomPoll";
 
@@ -51,7 +52,7 @@ import {
   stageOutcome,
   type ProgressState,
 } from "@/lib/game/state";
-import { finishStageAction, solvePuzzleAction, leaderboardAction, dailyStatusAction, dailyWinnersAction, submitDailyAction } from "@/lib/actions/game-actions";
+import { deleteMyAccountAction, finishStageAction, solvePuzzleAction, leaderboardAction, dailyStatusAction, dailyWinnersAction, submitDailyAction } from "@/lib/actions/game-actions";
 import {
   shopStateAction, buyItemAction,
   importGuestProgressAction,
@@ -231,6 +232,8 @@ export function GameApp({
   };
   const GAME_VIEWS: View[] = ["match", "memory", "quick", "ttt", "pop", "runner", "race", "sushi", "castle", "konbini", "crossword", "crossmath", "rhythm", "ninja", "party", "space", "river"];
   const [quickId, setQuickId] = useState<string>("digitsum");
+  const [delAsk, setDelAsk] = useState(false);
+  const [delBusy, setDelBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [skinsOpen, setSkinsOpen] = useState(false);
   const [bonusGems] = useState(initialBonusGems || 0);
@@ -985,6 +988,9 @@ export function GameApp({
 
   /* activity sheet: one "app_open" row per visit */
   useEffect(() => { trackAppOpen({ level: li.level, gems, streak: dailyStreak }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* in the iOS / Android app: native back button, haptics, the daily reminder */
+  useEffect(() => { initNativeApp(lang === "ja"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setNativeAtHome(view === "home"); }, [view]);
   useEffect(() => { setAudience({ signed_in: !guest, lang }); }, [guest, lang]);
 
   function handleBack() {
@@ -3252,9 +3258,33 @@ export function GameApp({
                 </a>
               </>
             ) : (
-              <button className="menu-row menu-row-danger" onClick={() => signOut({ redirectTo: "/login" })}>
-                <span>⏻ {t.menu.signOut}</span>
-              </button>
+              <>
+                <button className="menu-row menu-row-danger" onClick={() => signOut({ redirectTo: "/login" })}>
+                  <span>⏻ {t.menu.signOut}</span>
+                </button>
+                <a className="menu-row menu-row-quiet" href="/privacy">
+                  <span>{lang === "ja" ? "プライバシーポリシー" : "Privacy policy"}</span>
+                </a>
+                {/* deleting the account: a second, explained step before anything happens */}
+                {!delAsk ? (
+                  <button className="menu-row menu-row-quiet" onClick={() => setDelAsk(true)}>
+                    <span>{lang === "ja" ? "アカウントを削除" : "Delete account"}</span>
+                  </button>
+                ) : (
+                  <div className="menu-delete">
+                    <b>{lang === "ja" ? "アカウントを完全に削除しますか？" : "Delete your account for good?"}</b>
+                    <p>{lang === "ja" ? "レベル、星、連続記録、友だち、クラスの記録がすべて消えて、もとにもどせません。" : "Your level, stars, streaks, friends and class records are all erased. This cannot be undone."}</p>
+                    <div className="menu-delete-btns">
+                      <button className="btn" onClick={() => setDelAsk(false)} disabled={delBusy}>{lang === "ja" ? "やめる" : "Cancel"}</button>
+                      <button className="btn menu-delete-go" disabled={delBusy} onClick={async () => {
+                        setDelBusy(true);
+                        try { const r = await deleteMyAccountAction("DELETE"); if ("ok" in r) { await signOut({ redirectTo: "/login" }); return; } } catch {}
+                        setDelBusy(false);
+                      }}>{delBusy ? "…" : (lang === "ja" ? "削除する" : "Delete")}</button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </>

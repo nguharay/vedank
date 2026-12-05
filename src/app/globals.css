@@ -12,7 +12,9 @@
 @font-face{ font-family:"M PLUS Rounded 1c"; src:url("/fonts/twemoji.woff2") format("woff2"); unicode-range:U+1F000-1FAFF, U+2600-27BF, U+2B00-2BFF, U+2300-23FF, U+2190-21FF, U+2934-2935, U+3030, U+303D, U+3297, U+3299, U+200D, U+FE0F, U+20E3, U+E0020-E007F; font-display:swap; }
 @font-face{ font-family:"VedAnk Emoji"; src:url("/fonts/twemoji.woff2") format("woff2"); unicode-range:U+1F000-1FAFF, U+2600-27BF, U+2B00-2BFF, U+2300-23FF, U+2190-21FF, U+2934-2935, U+3030, U+303D, U+3297, U+3299, U+200D, U+FE0F, U+20E3, U+E0020-E007F; font-display:swap; }
 
-:root{ padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+/* No page-wide safe-area padding: the header, the bottom dock and each
+   full page below add the phone's notch / bar space themselves. Adding it
+   here too doubled it in the Android app (a gap at the top and bottom). */
 html,body{ height:100%; margin:0; }
 [hidden]{ display:none !important; }
 
@@ -710,7 +712,7 @@ circle.stick-tip.sel-tip{ fill:#2B6FEA; }
 /* ---------- auth pages ---------- */
 /* flex-start, not center: a card taller than the viewport overflows upward past
    the scroll origin when centred, leaving its top permanently unreachable */
-.auth-shell{ min-height:100%; display:flex; align-items:flex-start; justify-content:center; padding:24px 16px;
+.auth-shell{ min-height:100%; display:flex; align-items:flex-start; justify-content:center; padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));
   background:
     radial-gradient(600px 400px at 8% -6%, color-mix(in srgb, var(--sun1) 22%, transparent), transparent 70%),
     radial-gradient(500px 380px at 105% 8%, color-mix(in srgb, var(--sky2) 22%, transparent), transparent 70%),
@@ -2196,7 +2198,7 @@ circle.stick-tip.sel-tip{ fill:#2B6FEA; }
 .classes-cta-badge svg, .classes-card-mascot svg{ width:100%; height:auto; display:block; }
 
 /* ---------- /ray landing page ---------- */
-.lp{ max-width:980px; margin:0 auto; padding:0 16px 32px; font-family:inherit; color:var(--ink); }
+.lp{ max-width:980px; margin:0 auto; padding:env(safe-area-inset-top,0px) 16px calc(32px + env(safe-area-inset-bottom,0px)); font-family:inherit; color:var(--ink); }
 .lp-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 0; }
 .lp-brand{ display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--ink); font-weight:900; font-size:15px; }
 .lp-brand img{ height:34px; width:auto; }
@@ -4880,6 +4882,24 @@ header .header-home + .header-title{ margin-left:-10px; }
 .tg-sol{ margin-top:8px; font-size:12.5px; font-weight:800; text-align:center; background:#fff6cf; border-radius:10px; padding:6px 8px; }
 .tg-next{ margin-top:8px; text-align:center; font-size:12px; font-weight:800; opacity:.7; }
 .party-target .party-stage{ height:auto; min-height:240px; overflow:visible; border:0; border-radius:18px; }
+
+/* account menu: delete account (quiet link, then an explained confirm) */
+.menu-row-quiet{ justify-content:center; font-size:12px !important; font-weight:700; color:var(--muted) !important; text-decoration:underline; opacity:.8; }
+.menu-delete{ margin:6px 4px 4px; padding:10px 12px; border:2px solid #e8452c; border-radius:12px; background:#fff1ee; color:#1d1b33; }
+.menu-delete b{ display:block; font-size:14px; margin-bottom:4px; }
+.menu-delete p{ margin:0 0 10px; font-size:12px; line-height:1.45; }
+.menu-delete-btns{ display:flex; gap:8px; justify-content:flex-end; }
+.menu-delete-go{ background:#e8452c !important; color:#fff !important; border-color:#1d1b33 !important; }
+
+/* /privacy: plain, readable legal page */
+.legal{ max-width:720px; margin:0 auto; padding:calc(28px + env(safe-area-inset-top,0px)) 18px calc(60px + env(safe-area-inset-bottom,0px)); background:#fffdf7; color:#1d1b33; line-height:1.75; font-size:15px; }
+.legal h1{ font-size:24px; margin:8px 0 2px; }
+.legal h2{ font-size:17px; margin:24px 0 6px; }
+.legal ul{ padding-left:1.3em; margin:6px 0; }
+.legal li{ margin:4px 0; }
+.legal-date{ color:#6b6788; font-size:13px; margin:0 0 14px; }
+.legal hr{ margin:40px 0 24px; border:0; border-top:2px dashed #d8d2ea; }
+.legal a{ color:#1d6260; font-weight:700; }
 
 /* ---- 🔐 Vault Crackers ---- */
 .vt{ display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:18px; background:linear-gradient(160deg,#f3efe4,#eef3fb); border:2px solid #1d1b33; color:#1d1b33; }
