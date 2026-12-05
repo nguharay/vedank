@@ -26,7 +26,7 @@ import { targetInfo, targetPuzzle, tText } from "./target";
 import { vaultInfo, vaultPuzzle, vaultDeal, vaultDripped, VAULT_DRIP_MS, VAULT_DRIP_START } from "./vault";
 
 export type PartyGame = "tug" | "buzz" | "bingo" | "space" | "river" | "tower" | "turf" | "turfteam" | "target" | "vault";
-export const PARTY_GAMES: PartyGame[] = ["vault", "target", "turf", "turfteam", "tower", "tug", "buzz", "bingo", "space", "river"];
+export const PARTY_GAMES: PartyGame[] = ["target", "turf", "turfteam", "tower", "tug", "buzz", "bingo", "space", "vault", "river"];
 
 /* 🎨 Turf War: one grid for the whole room, every tile carrying a sum. Answer
    a tile's sum to paint it your colour; a tile someone else holds asks a
