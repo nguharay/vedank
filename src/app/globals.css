@@ -4948,9 +4948,22 @@ header .header-home + .header-title{ margin-left:-10px; }
 .festive-banner.xmas-2026 .festive-sparks i{ color:#fff; }
 .festive-banner.xmas-2026 .festive-diya{ filter:drop-shadow(0 0 10px rgba(255,236,150,.9)); }
 .festive-music{ align-self:flex-start; margin-top:4px; padding:5px 12px; border-radius:999px; background:#fff; color:#0f6b3a; border:2px solid #1d1b33; box-shadow:0 2px 0 #1d1b33; font:900 12.5px/1.2 inherit; font-family:inherit; cursor:pointer; }
-.festive-btns{ display:flex; flex-wrap:wrap; gap:6px; }
-.festive-btns .festive-music{ margin-top:2px; }
 .festive-music.daily{ color:#c8202f; }
-.festive-music.on{ background:#ffd84a; color:#1d1b33; }
+/* the music switch: a small round note in the banner's top corner */
+.festive-note{ position:absolute; top:9px; right:9px; z-index:1; width:40px; height:40px; border-radius:50%; padding:0; border:3px solid #1d1b33; background:linear-gradient(#fff,#ffeef0); box-shadow:0 3px 0 #1d1b33; font-size:19px; line-height:1; cursor:pointer; display:grid; place-items:center; transition:transform .1s ease, box-shadow .1s ease; }
+/* off: a soft ring pulses out, asking to be tapped */
+.festive-note::after{ content:""; position:absolute; inset:-5px; border-radius:50%; border:2px solid rgba(255,255,255,.85); animation:festive-note-ping 1.8s ease-out infinite; pointer-events:none; }
+@keyframes festive-note-ping{ from{ transform:scale(.85); opacity:.9; } to{ transform:scale(1.35); opacity:0; } }
+.festive-note:hover{ transform:translateY(-1px) scale(1.06); }
+.festive-note.on{ background:#ffd84a; animation:festive-note-bob 1s ease-in-out infinite alternate; }
+.festive-note.on::after{ display:none; }
+.festive-note:active{ transform:translateY(3px); box-shadow:0 0 0 #1d1b33; }
+@keyframes festive-note-bob{ from{ transform:rotate(-8deg); } to{ transform:rotate(8deg); } }
+.festive-banner.xmas-2026 .festive-body{ padding-right:40px; }
+.festive-body .nowrap{ white-space:nowrap; }
+.festive-banner.go{ cursor:pointer; transition:transform .08s ease, box-shadow .08s ease; }
+.festive-banner.go:active{ transform:translateY(3px); box-shadow:0 1px 0 #1d1b33; }
+.festive-banner.go:focus-visible{ outline:3px solid #ffd84a; outline-offset:2px; }
+.festive-go{ position:absolute; right:14px; bottom:8px; font:900 30px/1 "Baloo 2",system-ui,sans-serif; color:#fff; opacity:.9; text-shadow:0 2px 0 rgba(0,0,0,.25); pointer-events:none; }
 .festive-music:active{ transform:translateY(2px); box-shadow:0 0 0 #1d1b33; }
-@media (prefers-reduced-motion: reduce){ #app[data-season="xmas"] header::after{ animation:none; } }
+@media (prefers-reduced-motion: reduce){ #app[data-season="xmas"] header::after, .festive-note.on, .festive-note::after{ animation:none; } }
