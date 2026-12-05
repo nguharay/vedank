@@ -4442,7 +4442,7 @@ export function GameApp({
               <span className="feature-art party" aria-hidden="true"><b>🪢</b><b>🔔</b><b><NinjaKid size="30px" /></b></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🎉 みんなであそぶ" : "🎉 Multiplayer games"}<span className="feature-new">NEW</span></span>
-                <span className="ttt-card-sub">{lang === "ja" ? "ねらいうち計算・計算ナワバリ・スートラタワー・つなひき・早押しクイズ・計算ビンゴ・金庫やぶりほか。ひとりでも、友だちやクラス（最大50人）でも！" : "Target Hunt, Turf War, Sutra Tower, Tug of War, Buzzer Quiz, Math Bingo, Vault Crackers and more. Play solo, or with friends and classes (up to 50)!"}</span>
+                <span className="ttt-card-sub">{lang === "ja" ? "ねらいうち計算・金庫やぶり・計算ナワバリ・スートラタワー・つなひき・早押しクイズ・計算ビンゴほか。ひとりでも、友だちやクラス（最大50人）でも！" : "Target Hunt, Vault Crackers, Turf War, Sutra Tower, Tug of War, Buzzer Quiz, Math Bingo and more. Play solo, or with friends and classes (up to 50)!"}</span>
               </span>
               <span className="game-card-go">›</span>
             </button>
