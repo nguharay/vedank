@@ -109,7 +109,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
   const lastHits = useRef(-1);
   /* solo: the game state lives here instead of on the server */
   const [solo, setSolo] = useState(false);
-  const [level, setLevel] = useState<SoloLevel>(1);
+  const [level, setLevel] = useState<SoloLevel>(0);
   const soloRef = useRef<PartyState | null>(null);
   const [recs, setRecs] = useState<Record<PartyGame, Record_> | null>(null);
   const [newBest, setNewBest] = useState(false);
