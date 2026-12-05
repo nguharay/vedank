@@ -2,11 +2,11 @@
 
 /* 🎵 Christmas music for the season, two songs that take turns each time
    the music starts: the whole of "Jingle Bells" (traditional, 1857) on soft
-   bells and a little bass, and "Silent Night" (traditional, 1818) as an
-   Indian instrumental on sitar, tanpura and tabla. The browser plays them
+   bells and a little bass, and "We Wish You a Merry Christmas" (traditional)
+   as an Indian instrumental on sitar, tanpura and tabla. The browser plays them
    itself, so there is no audio file to download. On by default on the menus: browsers allow no
-   sound before the first tap, so it starts on that tap. Turning it off is
-   remembered on this phone, and so is the app's own sound switch. It keeps
+   sound before the first tap, so it starts on that tap. Turning it off lasts
+   for this visit; the app's own sound switch is always respected. It keeps
    playing in the games (a little softer, under their sounds), but not in
    Rhythm Tap, which has its own music, and it stops when the app goes to
    the background. */
@@ -68,30 +68,34 @@ const JINGLE_EVENTS: Ev[] = (() => {
   return ev.sort((x, y) => x.beat - y.beat);
 })();
 
-/* the second song: "Silent Night" (a traditional carol, 1818) as an Indian
-   instrumental: the tune on a sitar, a tanpura drone, and tabla in dadra
-   taal, a six-beat cycle that fits the carol's waltz */
-const SILENT: Line = [
-  ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
-  ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
-  ["D5", 2], ["D5", 1], ["B4", 3],
-  ["C5", 2], ["C5", 1], ["G4", 3],
-  ["A4", 2], ["A4", 1], ["C5", 1.5], ["B4", 0.5], ["A4", 1],
-  ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
-  ["A4", 2], ["A4", 1], ["C5", 1.5], ["B4", 0.5], ["A4", 1],
-  ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
-  ["D5", 2], ["D5", 1], ["F5", 1.5], ["D5", 0.5], ["B4", 1],
-  ["C5", 3], ["E5", 3],
-  ["C5", 1], ["G4", 1], ["E4", 1], ["G4", 1.5], ["F4", 0.5], ["D4", 1], ["C4", 6],
+/* the second song: "We Wish You a Merry Christmas" (a traditional carol) as
+   an Indian instrumental: the tune on a sitar, a tanpura drone, and tabla in
+   dadra taal, a six-beat cycle that fits the carol's three-beat bars.
+   WISH is the tune after its first "We" (16 bars of 3 beats). */
+const WISH: Line = [
+  ["C5", 1], ["C5", 0.5], ["D5", 0.5], ["C5", 0.5], ["B4", 0.5], ["A4", 1], ["A4", 1], ["A4", 1],
+  ["D5", 1], ["D5", 0.5], ["E5", 0.5], ["D5", 0.5], ["C5", 0.5], ["B4", 1], ["G4", 1], ["G4", 1],
+  ["E5", 1], ["E5", 0.5], ["F5", 0.5], ["E5", 0.5], ["D5", 0.5], ["C5", 1], ["A4", 1], ["G4", 0.5], ["G4", 0.5],
+  ["A4", 1], ["D5", 1], ["B4", 1], ["C5", 2], ["G4", 1],
+  ["C5", 1], ["C5", 1], ["C5", 1], ["B4", 2], ["B4", 1],
+  ["C5", 1], ["B4", 1], ["A4", 1], ["G4", 2], ["D5", 1],
+  ["E5", 1], ["D5", 1], ["C5", 1], ["G5", 1], ["G4", 1], ["G4", 0.5], ["G4", 0.5],
+  ["A4", 1], ["D5", 1], ["B4", 1], ["C5", 2],
 ];
+const WISH_BEATS = 1 + WISH.reduce((n, [, l]) => n + l, 0);   /* "We" and the tune: 48, the last bar's third beat being the next "We" */
 /* dadra: dha dhi na | dha tu na (0 dha, 1 dhi, 2 na, 3 tu) */
 const DADRA = [0, 1, 2, 0, 3, 2];
 const INDIAN_EVENTS: Ev[] = (() => {
   const ev: Ev[] = [];
-  const intro = 6, tune = SILENT.reduce((n, [, l]) => n + l, 0);
-  let b = intro;
-  for (let k = 0; k < 2; k++) for (const [n, len] of SILENT) { ev.push({ beat: b, kind: "sitar", f: NOTE[n], len }); b += len; }
-  const total = intro + tune * 2;
+  /* a cycle of drone and tabla first; "We" falls on the last beat of it,
+     so each bar of the tune starts with the tabla cycle */
+  const intro = 6;
+  let b = intro - 1;
+  for (let k = 0; k < 2; k++) {
+    ev.push({ beat: b, kind: "sitar", f: NOTE.G4, len: 1 }); b += 1;
+    for (const [n, len] of WISH) { ev.push({ beat: b, kind: "sitar", f: NOTE[n], len }); b += len; }
+  }
+  const total = intro - 1 + WISH_BEATS * 2 + 1;
   for (let k = 0; k < total; k += 6) {
     /* tanpura: Pa, Sa, Sa, low Sa */
     ev.push({ beat: k, kind: "tanpura", f: NOTE.G3, len: 3 }, { beat: k + 1.5, kind: "tanpura", f: NOTE.C4, len: 3 },
@@ -100,16 +104,20 @@ const INDIAN_EVENTS: Ev[] = (() => {
   for (let k = 0; k < total; k++) ev.push({ beat: k, kind: "tabla", f: DADRA[k % 6], len: 0 });
   return ev.sort((x, y) => x.beat - y.beat);
 })();
+/* 102 beats, 17 whole tabla cycles, so the loop never breaks the rhythm */
+const INDIAN_BEATS = 6 - 1 + WISH_BEATS * 2 + 1;
 
 /* the two songs take turns: each time the music starts, the other one */
 type Track = { events: Ev[]; loopBeats: number; beat: number };
 const TRACKS: Track[] = [
   { events: JINGLE_EVENTS, loopBeats: LOOP_BEATS, beat: BEAT },
-  { events: INDIAN_EVENTS, loopBeats: 6 + SILENT.reduce((n, [, l]) => n + l, 0) * 2 + 6, beat: 0.52 },
+  { events: INDIAN_EVENTS, loopBeats: INDIAN_BEATS, beat: 0.36 },
 ];
 let track = 0, nextTrack = 0;
 
-const PREF_KEY = "sutraSprint.xmasMusic";      /* "off" once the player stops it */
+/* "off" once the player stops it: for this visit only (sessionStorage), so
+   every new visit starts with the music on again */
+const PREF_KEY = "sutraSprint.xmasMusic";
 const SOUND_KEY = "sutraSprint.soundOn";        /* the app's sound switch (useSound) */
 let ctx: AudioContext | null = null, master: GainNode | null = null;
 let armed = false;                              /* this screen wants music */
@@ -207,9 +215,11 @@ export function xmasMusicOn() { return timer !== null; }
 export function onXmasMusic(fn: (on: boolean) => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 
 function wanted() {
-  try { return localStorage.getItem(PREF_KEY) !== "off" && localStorage.getItem(SOUND_KEY) !== "0"; } catch { return true; }
+  try { return sessionStorage.getItem(PREF_KEY) !== "off" && localStorage.getItem(SOUND_KEY) !== "0"; } catch { return true; }
 }
-function setPref(on: boolean) { try { localStorage.setItem(PREF_KEY, on ? "on" : "off"); } catch {} }
+function setPref(on: boolean) { try { sessionStorage.setItem(PREF_KEY, on ? "on" : "off"); } catch {} }
+/* (an "off" kept from before, when it lasted for good, is dropped) */
+try { if (typeof localStorage !== "undefined") localStorage.removeItem(PREF_KEY); } catch {}
 
 /* the player's own switch */
 export function toggleXmasMusic() {
