@@ -1,7 +1,7 @@
 "use client";
 import { FestiveBanner } from "./FestiveBanner";
 import { isXmasSeason } from "@/lib/season";
-import { armXmasMusic, disarmXmasMusic } from "./xmasMusic";
+import { armXmasMusic, disarmXmasMusic, setXmasQuiet } from "./xmasMusic";
 import { HomeBanner } from "./HomeBanner";
 import { useRoomPoll } from "./useRoomPoll";
 
@@ -408,7 +408,7 @@ export function GameApp({
     setTimeout(() => setToasts((t) => t.filter((tt) => tt.id !== id)), 1000);
   }
 
-  /* 🎄 December: snow and stars instead of leaves (set after mount, so the
+  /* 🎄 December: snowballs instead of leaves (set after mount, so the
      server's page and the first client render agree) */
   const [xmas, setXmas] = useState(false);
   useEffect(() => { const t0 = setTimeout(() => setXmas(isXmasSeason(Date.now())), 0); return () => clearTimeout(t0); }, []);
@@ -1112,10 +1112,12 @@ export function GameApp({
   const [dailyPick, setDailyPick] = useState<number | null>(null);
   const [dailyDone, setDailyDone] = useState<{ points: number; correct: number } | null>(null);
   const dailyTab = view === "daily" && (dailyQs.length === 0 || !!dailyDone || !!dailyStatus?.played);
-  /* Christmas music is for the menus (on by default in December): it stops
-     once a game starts and comes back on the menus */
+  /* Christmas music (on by default in December) on the menus... */
   const onMenus = view === "home" || view === "games" || view === "train" || dailyTab;
-  useEffect(() => { if (xmas && onMenus) armXmasMusic(); else disarmXmasMusic(); }, [xmas, onMenus]);
+  /* ...and in the games too, softer, except Rhythm Tap (its own music) */
+  const musicHere = view !== "rhythm";
+  useEffect(() => { if (xmas && musicHere && sound.on) armXmasMusic(); else disarmXmasMusic(); }, [xmas, musicHere, sound.on]);
+  useEffect(() => { setXmasQuiet(!onMenus); }, [onMenus]);
   const dailyStartRef = useRef(0);
   /* which bottom-bar item is open, so it can be lit */
   const navAt = leaderboardOpen ? "rank" : dailyTab ? "daily" : view === "games" ? "play" : view === "train" ? "train" : "home";
@@ -3040,7 +3042,7 @@ export function GameApp({
       {xmas && !onMenus && (
         <div className="snow-over" aria-hidden="true">
           {sakura.map((s, i) => (
-            <span key={i} style={{ left: `${(s.left * 7 + 13) % 98}%`, animationDelay: `-${s.delay + i * 1.3}s`, animationDuration: `${s.duration + 3}s`, fontSize: `${15 + (s.size % 9)}px`, "--sway": `${s.sway / 2}px` } as React.CSSProperties}>❄</span>
+            <span key={i} style={{ left: `${(s.left * 7 + 13) % 98}%`, animationDelay: `-${s.delay + i * 1.3}s`, animationDuration: `${s.duration + 3}s`, "--d": `${7 + (s.size % 9)}px`, "--sway": `${s.sway / 2}px` } as React.CSSProperties} />
           ))}
         </div>
       )}
@@ -3056,7 +3058,7 @@ export function GameApp({
               "--sway": `${s.sway}px`,
             } as React.CSSProperties}
           >
-            {xmas ? (i % 4 === 3 ? "⭐" : "❄️") : "🍁"}
+            {xmas ? <i className="snowball" style={{ "--d": `${10 + (s.size % 12)}px` } as React.CSSProperties} /> : "🍁"}
           </span>
         ))}
       </div>
