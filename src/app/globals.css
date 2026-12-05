@@ -4939,10 +4939,18 @@ header .header-home + .header-title{ margin-left:-10px; }
 #app[data-season="xmas"] .header-home{ position:relative; }
 #app[data-season="xmas"] .header-home::before{ content:""; position:absolute; left:50%; top:-9px; width:34px; height:26px; transform:translateX(-30%) rotate(14deg); pointer-events:none; z-index:2;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26'%3E%3Cpath d='M4 20 C8 6 18 1 27 6 L31 15 C26 11 22 11 20 13 Z' fill='%23e02d2d' stroke='%231d1b33' stroke-width='1.6' stroke-linejoin='round'/%3E%3Crect x='2' y='17' width='24' height='7' rx='3.5' fill='%23fff' stroke='%231d1b33' stroke-width='1.6'/%3E%3Ccircle cx='30' cy='16' r='3.4' fill='%23fff' stroke='%231d1b33' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat; }
-#app[data-season="xmas"] .footerbar.home-dock::before{ content:""; position:absolute; left:10px; right:10px; top:-7px; height:12px; pointer-events:none; z-index:2;
+/* snow along the top of the dock, tucked behind the round PLAY button */
+#app[data-season="xmas"] .dock-bar::before{ content:""; position:absolute; left:20px; right:20px; top:-9px; height:12px; pointer-events:none; z-index:0;
   background:radial-gradient(ellipse 14px 8px at 50% 100%, #fff 0 98%, transparent 100%) 0 0 / 22px 12px repeat-x;
   filter:drop-shadow(0 -1px 0 rgba(29,27,51,.18)); }
+#app[data-season="xmas"] .dock-play{ z-index:2; }
 .festive-banner.xmas-2026{ background:radial-gradient(circle at 12% 50%, rgba(255,240,180,.5), transparent 42%), linear-gradient(120deg,#0f6b3a 0%,#1f8a4c 40%,#c8202f 75%,#e8433f 100%); }
 .festive-banner.xmas-2026 .festive-sparks i{ color:#fff; }
 .festive-banner.xmas-2026 .festive-diya{ filter:drop-shadow(0 0 10px rgba(255,236,150,.9)); }
+.festive-music{ align-self:flex-start; margin-top:4px; padding:5px 12px; border-radius:999px; background:#fff; color:#0f6b3a; border:2px solid #1d1b33; box-shadow:0 2px 0 #1d1b33; font:900 12.5px/1.2 inherit; font-family:inherit; cursor:pointer; }
+.festive-btns{ display:flex; flex-wrap:wrap; gap:6px; }
+.festive-btns .festive-music{ margin-top:2px; }
+.festive-music.daily{ color:#c8202f; }
+.festive-music.on{ background:#ffd84a; color:#1d1b33; }
+.festive-music:active{ transform:translateY(2px); box-shadow:0 0 0 #1d1b33; }
 @media (prefers-reduced-motion: reduce){ #app[data-season="xmas"] header::after{ animation:none; } }

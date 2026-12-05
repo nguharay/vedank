@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { daysToXmas } from "@/lib/season";
+import { onXmasMusic, startXmasMusic, stopXmasMusic, xmasMusicOn } from "./xmasMusic";
 
 /* A greeting at the very top of Home for a festival, shown only inside its
    window (Japan time) and gone by itself afterwards. */
@@ -33,14 +34,19 @@ const FESTIVALS: Festival[] = [
     from: "2026-12-01T00:00:00+09:00",
     until: "2026-12-27T00:00:00+09:00",
     icon: "🎄",
-    /* the title and the count of days are filled in below */
+    /* the title and the words (with the count of days) are filled in below */
     title: { en: "", ja: "" },
-    body: {
-      en: "Solve a few every day and see how sharp you are by Christmas! 🎁",
-      ja: "毎日すこしずつ解いて、クリスマスまでに計算名人になろう！🎁",
-    },
+    body: { en: "", ja: "" },
   },
 ];
+
+/* the Daily Challenge every day until Christmas: a streak as a present */
+function xmasBody(now: number, lang: "en" | "ja", done: boolean) {
+  const d = daysToXmas(now);
+  if (d <= 0) return lang === "ja" ? "今日の毎日チャレンジで、自分にクリスマスプレゼントをあげよう！🎁" : "Give yourself a Christmas present: today's Daily Challenge! 🎁";
+  if (lang === "ja") return `クリスマスまで毎日チャレンジを1日1回！毎日つづけて、連続記録をクリスマスプレゼントにしよう！🎁${done ? " 今日の分はクリア ✅" : ""}`;
+  return `One Daily Challenge a day until Christmas! Keep it going and make your streak a Christmas present! 🎁${done ? " Today's done ✅" : ""}`;
+}
 
 function xmasTitle(now: number, lang: "en" | "ja") {
   const d = daysToXmas(now);
@@ -48,7 +54,19 @@ function xmasTitle(now: number, lang: "en" | "ja") {
   return lang === "ja" ? "🎅 メリークリスマス！" : "🎅 Merry Christmas!";
 }
 
-export function FestiveBanner({ lang }: { lang: "en" | "ja" }) {
+/* the Christmas music switch (it plays only after a tap: browsers allow no
+   sound before one) */
+function MusicButton({ lang }: { lang: "en" | "ja" }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => { const t0 = setTimeout(() => setOn(xmasMusicOn()), 0); const off = onXmasMusic(setOn); return () => { clearTimeout(t0); off(); }; }, []);
+  return (
+    <button className={`festive-music${on ? " on" : ""}`} aria-pressed={on} onClick={() => (on ? stopXmasMusic() : startXmasMusic())}>
+      {on ? (lang === "ja" ? "🔇 音楽をとめる" : "🔇 Stop the music") : (lang === "ja" ? "🎵 クリスマスの音楽" : "🎵 Christmas music")}
+    </button>
+  );
+}
+
+export function FestiveBanner({ lang, onDaily, dailyDone = false }: { lang: "en" | "ja"; onDaily?: () => void; dailyDone?: boolean }) {
   /* read once per mount; a page left open past midnight keeps it until reload */
   const [now] = useState(() => Date.now());
   const f = FESTIVALS.find((x) => now >= Date.parse(x.from) && now < Date.parse(x.until));
@@ -59,7 +77,13 @@ export function FestiveBanner({ lang }: { lang: "en" | "ja" }) {
       <span className="festive-diya" aria-hidden="true">{f.icon ?? "🪔"}</span>
       <div className="festive-body">
         <strong>{f.id.startsWith("xmas") ? xmasTitle(now, lang) : f.title[lang]}</strong>
-        <span>{f.body[lang]}</span>
+        <span>{f.id.startsWith("xmas") ? xmasBody(now, lang, dailyDone) : f.body[lang]}</span>
+        {f.id.startsWith("xmas") && (
+          <span className="festive-btns">
+            {onDaily && !dailyDone && <button className="festive-music daily" onClick={onDaily}>{lang === "ja" ? "📅 毎日チャレンジ" : "📅 Daily Challenge"}</button>}
+            <MusicButton lang={lang} />
+          </span>
+        )}
         {f.link && <a className="festive-link" href={f.link.href} target="_blank" rel="noopener noreferrer">{f.link.label[lang]}</a>}
       </div>
     </div>
