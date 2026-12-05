@@ -2,8 +2,10 @@
 
 /* 🎵 Christmas music for the season: "Jingle Bells" (a traditional tune, 1857)
    played by the browser itself on soft bells and a little bass, so there is
-   no audio file to download. Off until the player turns it on; it stops when
-   the app goes to the background. */
+   no audio file to download. On by default on the menus: browsers allow no
+   sound before the first tap, so it starts on that tap. Turning it off is
+   remembered on this phone, and so is the app's own sound switch. It stops
+   in a game and when the app goes to the background. */
 
 const NOTE: Record<string, number> = {
   C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
@@ -27,7 +29,10 @@ const BASS: [string, string][] = [
 const BEAT = 0.3;                       /* seconds */
 const LOOP_BEATS = 64 + 4;              /* the tune, then a bar's rest */
 
+const PREF_KEY = "sutraSprint.xmasMusic";      /* "off" once the player stops it */
+const SOUND_KEY = "sutraSprint.soundOn";        /* the app's sound switch (useSound) */
 let ctx: AudioContext | null = null, master: GainNode | null = null;
+let armed = false;                              /* the menus want music */
 let timer: ReturnType<typeof setInterval> | null = null;
 let loopAt = 0;
 const listeners = new Set<(on: boolean) => void>();
@@ -67,6 +72,32 @@ function scheduleLoop(c: AudioContext, out: AudioNode, t0: number) {
 export function xmasMusicOn() { return timer !== null; }
 export function onXmasMusic(fn: (on: boolean) => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 
+function wanted() {
+  try { return localStorage.getItem(PREF_KEY) !== "off" && localStorage.getItem(SOUND_KEY) !== "0"; } catch { return true; }
+}
+function setPref(on: boolean) { try { localStorage.setItem(PREF_KEY, on ? "on" : "off"); } catch {} }
+
+/* the player's own switch */
+export function toggleXmasMusic() {
+  if (timer) { setPref(false); stopXmasMusic(); } else { setPref(true); startXmasMusic(); }
+}
+
+/* the menus are on screen: play if wanted, at once if sound is already
+   allowed, otherwise on the first tap */
+const onFirstTap = () => { removeTap(); if (armed && wanted() && !document.hidden) startXmasMusic(); };
+function removeTap() { window.removeEventListener("pointerdown", onFirstTap); window.removeEventListener("keydown", onFirstTap); }
+export function armXmasMusic() {
+  if (typeof window === "undefined") return;
+  armed = true;
+  if (!wanted() || timer) return;
+  if (ctx && ctx.state === "running") { startXmasMusic(); return; }
+  removeTap();
+  window.addEventListener("pointerdown", onFirstTap, { once: true, passive: true });
+  window.addEventListener("keydown", onFirstTap, { once: true });
+}
+/* a game is on screen (or the season is over): quiet */
+export function disarmXmasMusic() { armed = false; if (typeof window !== "undefined") removeTap(); stopXmasMusic(); }
+
 export function startXmasMusic() {
   if (timer || typeof window === "undefined") return;
   const w = window as unknown as { webkitAudioContext?: typeof AudioContext };
@@ -93,4 +124,7 @@ export function stopXmasMusic() {
   listeners.forEach((f) => f(false));
 }
 
-if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.hidden) stopXmasMusic(); });
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopXmasMusic();
+  else if (armed) armXmasMusic();
+});

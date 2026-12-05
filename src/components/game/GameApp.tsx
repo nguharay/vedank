@@ -1,7 +1,7 @@
 "use client";
 import { FestiveBanner } from "./FestiveBanner";
 import { isXmasSeason } from "@/lib/season";
-import { stopXmasMusic } from "./xmasMusic";
+import { armXmasMusic, disarmXmasMusic } from "./xmasMusic";
 import { HomeBanner } from "./HomeBanner";
 import { useRoomPoll } from "./useRoomPoll";
 
@@ -1088,8 +1088,10 @@ export function GameApp({
   const [dailyPick, setDailyPick] = useState<number | null>(null);
   const [dailyDone, setDailyDone] = useState<{ points: number; correct: number } | null>(null);
   const dailyTab = view === "daily" && (dailyQs.length === 0 || !!dailyDone || !!dailyStatus?.played);
-  /* Christmas music is for the menus: it stops once a game starts */
-  useEffect(() => { if (!(view === "home" || view === "games" || view === "train" || dailyTab)) stopXmasMusic(); }, [view, dailyTab]);
+  /* Christmas music is for the menus (on by default in December): it stops
+     once a game starts and comes back on the menus */
+  const onMenus = view === "home" || view === "games" || view === "train" || dailyTab;
+  useEffect(() => { if (xmas && onMenus) armXmasMusic(); else disarmXmasMusic(); }, [xmas, onMenus]);
   const dailyStartRef = useRef(0);
   /* which bottom-bar item is open, so it can be lit */
   const navAt = leaderboardOpen ? "rank" : dailyTab ? "daily" : view === "games" ? "play" : view === "train" ? "train" : "home";
