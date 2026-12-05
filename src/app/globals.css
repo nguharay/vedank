@@ -4967,3 +4967,6 @@ header .header-home + .header-title{ margin-left:-10px; }
 .festive-go{ position:absolute; right:14px; bottom:8px; font:900 30px/1 "Baloo 2",system-ui,sans-serif; color:#fff; opacity:.9; text-shadow:0 2px 0 rgba(0,0,0,.25); pointer-events:none; }
 .festive-music:active{ transform:translateY(2px); box-shadow:0 0 0 #1d1b33; }
 @media (prefers-reduced-motion: reduce){ #app[data-season="xmas"] header::after, .festive-note.on, .festive-note::after{ animation:none; } }
+
+/* my league on the League button: its badge as the icon, its name below */
+.nav-league-name{ font-weight:900; white-space:nowrap; }

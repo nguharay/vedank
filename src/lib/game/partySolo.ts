@@ -52,8 +52,9 @@ export const SOLO_MODES: Record<PartyGame, [Mode, Mode, Mode]> = {
   space:    [["🛸", "Cadet", "みならい"], ["🚀", "Pilot", "パイロット"], ["🌌", "Ace", "エース"]],
   river:    [["🐣", "Tadpole", "おたまじゃくし"], ["🐸", "Frog", "かえる"], ["🐊", "Croc", "ワニ"]],
 };
-/* where each game starts until the player picks: Vault on the middle mode */
-export const soloDefault = (g: PartyGame): SoloLevel => (g === "vault" ? 1 : 0);
+/* where each game starts until the player picks: the middle mode, but
+   Vault Crackers on its first (Rookie) */
+export const soloDefault = (g: PartyGame): SoloLevel => (g === "vault" ? 0 : 1);
 /* Vault Crackers alone: a new clue every 6, 8 or 10 seconds */
 const VAULT_DRIP = [6_000, 8_000, 10_000];
 

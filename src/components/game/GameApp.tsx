@@ -175,6 +175,8 @@ function pickAskLine(guest: boolean): number {
   return n;
 }
 
+const MY_LEAGUE_KEY = "sutraSprint.myLeague";
+
 export function GameApp({
   initialProgress,
   dailyStreak,
@@ -263,6 +265,28 @@ export function GameApp({
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardData | null>(null);
+  /* my league on the League button: remembered on this phone and checked at
+     most twice a day (and whenever the board is opened), so Home costs no
+     extra server time */
+  const [myLeague, setMyLeague] = useState<number | null>(null);
+  useEffect(() => {
+    if (guest) return;
+    let stale = true;
+    try {
+      const c = JSON.parse(localStorage.getItem(MY_LEAGUE_KEY) || "null") as { tier: number | null; at: number } | null;
+      if (c) { stale = Date.now() - c.at > 12 * 3600_000; const t0 = setTimeout(() => setMyLeague(c.tier), 0); if (!stale) return () => clearTimeout(t0); }
+    } catch {}
+    if (!stale) return;
+    const t1 = setTimeout(() => { leaderboardAction().then(setLeaderboard).catch(() => {}); }, 4000);
+    return () => clearTimeout(t1);
+  }, [guest]);
+  useEffect(() => {
+    if (!leaderboard || guest) return;
+    const tier = leaderboard.me?.position ? leaderboard.me.league : null;
+    const t0 = setTimeout(() => setMyLeague(tier), 0);
+    try { localStorage.setItem(MY_LEAGUE_KEY, JSON.stringify({ tier, at: Date.now() })); } catch {}
+    return () => clearTimeout(t0);
+  }, [leaderboard, guest]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
 
   useEffect(() => {
@@ -4990,8 +5014,14 @@ export function GameApp({
               <span>{lang === "ja" ? "道場" : "Dojo"}</span>
             </button>
             <button className={`bottomnav-item${navAt === "rank" ? " active" : ""}`} onClick={toggleLeaderboard} aria-current={navAt === "rank" ? "page" : undefined}>
-              <span className="bottomnav-icon"><UiIcon name="league" /></span>
-              <span>{lang === "ja" ? "リーグ" : "League"}</span>
+              {/* my league's own badge (leaf, wind, thunder, crown) in place of the trophy */}
+              <span className="bottomnav-icon">{myLeague !== null ? <LeagueBadge tier={myLeague} size="26px" /> : <UiIcon name="league" />}</span>
+              {myLeague !== null
+                ? <span className="nav-league-name" style={{ color: rankLeague(myLeague).color }}
+                    aria-label={lang === "ja" ? `リーグ：${rankLeague(myLeague).nameJa}` : `League: ${rankLeague(myLeague).name}`}>
+                    {lang === "ja" ? `${rankLeague(myLeague).nameJa.replace(/の?忍者$/, "")}リーグ` : rankLeague(myLeague).name.replace(" Ninja", "")}
+                  </span>
+                : <span>{lang === "ja" ? "リーグ" : "League"}</span>}
             </button>
           </div>
         ) : (
