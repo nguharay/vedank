@@ -1,15 +1,19 @@
 "use client";
 
-/* 🎵 Christmas music for the season: the whole of "Jingle Bells" (a
-   traditional tune, 1857: verse, chorus, verse, chorus, then round again)
-   played by the browser itself on soft bells and a little bass, so there is
-   no audio file to download. On by default on the menus: browsers allow no
+/* 🎵 Christmas music for the season, two songs that take turns each time
+   the music starts: the whole of "Jingle Bells" (traditional, 1857) on soft
+   bells and a little bass, and "Silent Night" (traditional, 1818) as an
+   Indian instrumental on sitar, tanpura and tabla. The browser plays them
+   itself, so there is no audio file to download. On by default on the menus: browsers allow no
    sound before the first tap, so it starts on that tap. Turning it off is
-   remembered on this phone, and so is the app's own sound switch. It stops
-   in a game and when the app goes to the background. */
+   remembered on this phone, and so is the app's own sound switch. It keeps
+   playing in the games (a little softer, under their sounds), but not in
+   Rhythm Tap, which has its own music, and it stops when the app goes to
+   the background. */
 
 const NOTE: Record<string, number> = {
   C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
   G4: 392.0, A4: 440.0, B4: 493.88,
   C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0,
 };
@@ -50,8 +54,8 @@ const LOOP_BEATS = SONG_BEATS + 4;
 
 /* every sound in the song, in time order; played a little ahead as it goes,
    so only a second or so of notes exists at once */
-type Ev = { beat: number; kind: "bell" | "bass" | "jingle"; f: number; len: number };
-const EVENTS: Ev[] = (() => {
+type Ev = { beat: number; kind: "bell" | "bass" | "jingle" | "sitar" | "tanpura" | "tabla"; f: number; len: number };
+const JINGLE_EVENTS: Ev[] = (() => {
   const ev: Ev[] = [];
   let b = 0;
   for (const [n, len] of SONG) { ev.push({ beat: b, kind: "bell", f: NOTE[n], len }); b += len; }
@@ -64,10 +68,52 @@ const EVENTS: Ev[] = (() => {
   return ev.sort((x, y) => x.beat - y.beat);
 })();
 
+/* the second song: "Silent Night" (a traditional carol, 1818) as an Indian
+   instrumental: the tune on a sitar, a tanpura drone, and tabla in dadra
+   taal, a six-beat cycle that fits the carol's waltz */
+const SILENT: Line = [
+  ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
+  ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
+  ["D5", 2], ["D5", 1], ["B4", 3],
+  ["C5", 2], ["C5", 1], ["G4", 3],
+  ["A4", 2], ["A4", 1], ["C5", 1.5], ["B4", 0.5], ["A4", 1],
+  ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
+  ["A4", 2], ["A4", 1], ["C5", 1.5], ["B4", 0.5], ["A4", 1],
+  ["G4", 1.5], ["A4", 0.5], ["G4", 1], ["E4", 3],
+  ["D5", 2], ["D5", 1], ["F5", 1.5], ["D5", 0.5], ["B4", 1],
+  ["C5", 3], ["E5", 3],
+  ["C5", 1], ["G4", 1], ["E4", 1], ["G4", 1.5], ["F4", 0.5], ["D4", 1], ["C4", 6],
+];
+/* dadra: dha dhi na | dha tu na (0 dha, 1 dhi, 2 na, 3 tu) */
+const DADRA = [0, 1, 2, 0, 3, 2];
+const INDIAN_EVENTS: Ev[] = (() => {
+  const ev: Ev[] = [];
+  const intro = 6, tune = SILENT.reduce((n, [, l]) => n + l, 0);
+  let b = intro;
+  for (let k = 0; k < 2; k++) for (const [n, len] of SILENT) { ev.push({ beat: b, kind: "sitar", f: NOTE[n], len }); b += len; }
+  const total = intro + tune * 2;
+  for (let k = 0; k < total; k += 6) {
+    /* tanpura: Pa, Sa, Sa, low Sa */
+    ev.push({ beat: k, kind: "tanpura", f: NOTE.G3, len: 3 }, { beat: k + 1.5, kind: "tanpura", f: NOTE.C4, len: 3 },
+      { beat: k + 3, kind: "tanpura", f: NOTE.C4, len: 3 }, { beat: k + 4.5, kind: "tanpura", f: NOTE.C3, len: 3 });
+  }
+  for (let k = 0; k < total; k++) ev.push({ beat: k, kind: "tabla", f: DADRA[k % 6], len: 0 });
+  return ev.sort((x, y) => x.beat - y.beat);
+})();
+
+/* the two songs take turns: each time the music starts, the other one */
+type Track = { events: Ev[]; loopBeats: number; beat: number };
+const TRACKS: Track[] = [
+  { events: JINGLE_EVENTS, loopBeats: LOOP_BEATS, beat: BEAT },
+  { events: INDIAN_EVENTS, loopBeats: 6 + SILENT.reduce((n, [, l]) => n + l, 0) * 2 + 6, beat: 0.52 },
+];
+let track = 0, nextTrack = 0;
+
 const PREF_KEY = "sutraSprint.xmasMusic";      /* "off" once the player stops it */
 const SOUND_KEY = "sutraSprint.soundOn";        /* the app's sound switch (useSound) */
 let ctx: AudioContext | null = null, master: GainNode | null = null;
-let armed = false;                              /* the menus want music */
+let armed = false;                              /* this screen wants music */
+let level = 0.11;                               /* softer in a game */
 let timer: ReturnType<typeof setInterval> | null = null;
 let loopAt = 0;
 const listeners = new Set<(on: boolean) => void>();
@@ -97,20 +143,62 @@ function jingle(c: AudioContext, out: AudioNode, t: number) {
   s.connect(hp); hp.connect(v); v.connect(out); s.start(t);
 }
 
+/* a plucked sitar: bright, a little buzz, sliding into the note (meend) */
+function sitar(c: AudioContext, out: AudioNode, f: number, t: number, len: number) {
+  const end = t + Math.max(0.9, len * 1.3);
+  const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 4;
+  lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(900, t + Math.min(0.8, len));
+  const v = c.createGain();
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(0.32, t + 0.005); v.gain.exponentialRampToValueAtTime(0.0001, end);
+  for (const [type, mul, g] of [["sawtooth", 1, 1], ["square", 2.003, 0.18]] as const) {
+    const o = c.createOscillator(), og = c.createGain();
+    o.type = type; og.gain.value = g;
+    o.frequency.setValueAtTime(f * mul * 0.97, t); o.frequency.exponentialRampToValueAtTime(f * mul, t + 0.07);
+    o.connect(og); og.connect(lp); o.start(t); o.stop(end + 0.05);
+  }
+  lp.connect(v); v.connect(out);
+}
+/* a tanpura string: soft and long */
+function tanpura(c: AudioContext, out: AudioNode, f: number, t: number, len: number) {
+  for (const [mul, g, type] of [[1, 0.16, "triangle"], [2, 0.05, "sine"], [3, 0.03, "sine"]] as const) {
+    const o = c.createOscillator(), v = c.createGain();
+    o.type = type; o.frequency.value = f * mul;
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + 0.04); v.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(v); v.connect(out); o.start(t); o.stop(t + len + 0.05);
+  }
+}
+/* tabla: the low bayan drum swoops down, the high dayan rings */
+function drum(c: AudioContext, out: AudioNode, t: number, f0: number, f1: number, g: number, dur: number, type: OscillatorType = "sine") {
+  const o = c.createOscillator(), v = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + 0.004); v.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(v); v.connect(out); o.start(t); o.stop(t + dur + 0.02);
+}
+function tabla(c: AudioContext, out: AudioNode, stroke: number, t: number) {
+  if (stroke === 0 || stroke === 1) drum(c, out, t, 120, 70, 0.45, 0.38);            /* bayan */
+  if (stroke === 0 || stroke === 2) { drum(c, out, t, 540, 523, 0.22, 0.2); drum(c, out, t, 1600, 1500, 0.05, 0.03, "triangle"); }  /* na */
+  if (stroke === 1) drum(c, out, t, 420, 400, 0.14, 0.12);                            /* dhi */
+  if (stroke === 3) drum(c, out, t, 400, 392, 0.2, 0.32);                             /* tu: open ring */
+}
+
 let next = 0;                                   /* the next event to play */
-function play(c: AudioContext, out: AudioNode, e: Ev, t: number) {
-  if (e.kind === "bell") bell(c, out, e.f, t, e.len * BEAT);
+function play(c: AudioContext, out: AudioNode, e: Ev, t: number, beat: number) {
+  if (e.kind === "bell") bell(c, out, e.f, t, e.len * beat);
   else if (e.kind === "bass") bass(c, out, e.f, t);
-  else jingle(c, out, t);
+  else if (e.kind === "jingle") jingle(c, out, t);
+  else if (e.kind === "sitar") sitar(c, out, e.f, t, e.len * beat);
+  else if (e.kind === "tanpura") tanpura(c, out, e.f, t, e.len * beat);
+  else tabla(c, out, e.f, t);
 }
 function pump() {
   if (!ctx || !master) return;
   const until = ctx.currentTime + 1.2;
+  const tr = TRACKS[track];
   for (;;) {
-    if (next >= EVENTS.length) { next = 0; loopAt += LOOP_BEATS * BEAT; }
-    const e = EVENTS[next], t = loopAt + e.beat * BEAT;
+    if (next >= tr.events.length) { next = 0; loopAt += tr.loopBeats * tr.beat; }
+    const e = tr.events[next], t = loopAt + e.beat * tr.beat;
     if (t > until) break;
-    if (t >= ctx.currentTime - 0.05) play(ctx, master, e, Math.max(t, ctx.currentTime));
+    if (t >= ctx.currentTime - 0.05) play(ctx, master, e, Math.max(t, ctx.currentTime), tr.beat);
     next++;
   }
 }
@@ -141,7 +229,12 @@ export function armXmasMusic() {
   window.addEventListener("pointerdown", onFirstTap, { once: true, passive: true });
   window.addEventListener("keydown", onFirstTap, { once: true });
 }
-/* a game is on screen (or the season is over): quiet */
+/* softer under a game's own sounds, fuller on the menus */
+export function setXmasQuiet(quiet: boolean) {
+  level = quiet ? 0.07 : 0.11;
+  if (master && ctx) master.gain.setTargetAtTime(level, ctx.currentTime, 0.3);
+}
+/* Rhythm Tap, the sound switched off, or the season over: quiet */
 export function disarmXmasMusic() { armed = false; if (typeof window !== "undefined") removeTap(); stopXmasMusic(); }
 
 export function startXmasMusic() {
@@ -151,7 +244,8 @@ export function startXmasMusic() {
   if (!Ctor) return;
   if (!ctx) { ctx = new Ctor(); }
   if (ctx.state === "suspended") void ctx.resume();
-  master = ctx.createGain(); master.gain.value = 0.11; master.connect(ctx.destination);
+  master = ctx.createGain(); master.gain.value = level; master.connect(ctx.destination);
+  track = nextTrack; nextTrack = (track + 1) % TRACKS.length;
   loopAt = ctx.currentTime + 0.1; next = 0;
   pump();
   timer = setInterval(pump, 250);

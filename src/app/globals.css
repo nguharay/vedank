@@ -4926,7 +4926,7 @@ header .header-home + .header-title{ margin-left:-10px; }
    All CSS, no images to load: snow instead of leaves, a string of lights under
    the header, a Santa hat on the logo, snow on the bottom bar, and the
    countdown banner in red and green. */
-#app[data-season="xmas"] .sakura-field span{ scale:.5; opacity:.75; filter:drop-shadow(0 1px 2px rgba(80,120,180,.35)); }
+#app[data-season="xmas"] .sakura-field span{ opacity:.85; filter:none; }
 #app[data-season="xmas"] .sparkle-field span{ color:#6aa7e8; opacity:.4; }
 #app[data-season="xmas"] header::after{ content:""; position:absolute; left:0; right:0; bottom:-10px; height:12px; pointer-events:none; z-index:1;
   background:
@@ -4971,9 +4971,11 @@ header .header-home + .header-title{ margin-left:-10px; }
 /* my league on the League button: its badge as the icon, its name below */
 .nav-league-name{ font-weight:900; white-space:nowrap; }
 
-/* 🎄 snow over the game screens (December only) */
+/* 🎄 snowballs over the game screens (December only) */
 .snow-over{ position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:5; }
-.snow-over span{ position:absolute; top:-24px; color:#fff; opacity:.9; -webkit-text-stroke:1px rgba(70,130,200,.75); paint-order:stroke fill; text-shadow:0 0 4px rgba(90,150,220,.6);
+.snow-over span, .sakura-field .snowball{ display:block; width:var(--d); height:var(--d); border-radius:50%;
+  background:radial-gradient(circle at 34% 30%, #fff 0 40%, #eef6ff 62%, #c9dcf2 100%); box-shadow:0 1px 2px rgba(40,80,140,.35), inset -1px -1px 2px rgba(120,160,210,.35); }
+.snow-over span{ position:absolute; top:-24px; opacity:.92;
   animation:snowOver linear infinite; }
 @keyframes snowOver{ 0%{ transform:translate(0,0) rotate(0deg); } 50%{ transform:translate(var(--sway),55vh) rotate(160deg); } 100%{ transform:translate(0,108vh) rotate(320deg); } }
 @media (prefers-reduced-motion: reduce){ .snow-over{ display:none; } }
