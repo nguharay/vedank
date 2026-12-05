@@ -18,7 +18,7 @@ import {
   bingoCalls, marksOf,
   buzzQuestion, buildPartyView, joinErrorText, roomLink, isTurfGame, turfQuestionFor, TURF_LINE_BONUS, type PartyGame, type PartyState, type PartyView as PartyRoomView,
 } from "@/lib/game/party";
-import { soloStart, soloAnswer, soloTick, soloWrong, soloThrow, soloTarget, soloVault, SOLO_LEVELS, SOLO_ME, type SoloLevel } from "@/lib/game/partySolo";
+import { soloStart, soloAnswer, soloTick, soloWrong, soloThrow, soloTarget, soloVault, SOLO_MODES, SOLO_ME, soloDefault, type SoloLevel } from "@/lib/game/partySolo";
 import { TARGET_ROUNDS, tEncode, type TStep } from "@/lib/game/target";
 import { TargetStage } from "./TargetStage";
 import { useRoomPoll } from "../useRoomPoll";
@@ -49,6 +49,14 @@ const TEAM: [[string, string], [string, string]] = [["Red", "あかぐみ"], ["W
    the races: fastest win, in seconds */
 type Record_ = { plays: number; wins: number; best: number };
 const recKey = (g: PartyGame) => `sutraSprint.party.${g}`;
+/* the solo mode picked for each game */
+const MODES_KEY = "sutraSprint.party.modes";
+function readModes(): Partial<Record<PartyGame, SoloLevel>> {
+  try {
+    const o = JSON.parse(localStorage.getItem(MODES_KEY) || "{}");
+    return Object.fromEntries(Object.entries(o).filter(([, v]) => v === 0 || v === 1 || v === 2)) as Partial<Record<PartyGame, SoloLevel>>;
+  } catch { return {}; }
+}
 function readRec(g: PartyGame): Record_ {
   try { return { plays: 0, wins: 0, best: 0, ...JSON.parse(localStorage.getItem(recKey(g)) || "{}") }; } catch { return { plays: 0, wins: 0, best: 0 }; }
 }
@@ -109,7 +117,17 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
   const lastHits = useRef(-1);
   /* solo: the game state lives here instead of on the server */
   const [solo, setSolo] = useState(false);
-  const [level, setLevel] = useState<SoloLevel>(0);
+  /* each game keeps its own mode (remembered on this phone); `playLevel` is
+     the mode of the solo game on now */
+  const [modes, setModes] = useState<Partial<Record<PartyGame, SoloLevel>>>({});
+  useEffect(() => { const t0 = setTimeout(() => setModes(readModes()), 0); return () => clearTimeout(t0); }, []);
+  const modeOf = (g: PartyGame): SoloLevel => modes[g] ?? soloDefault(g);
+  function pickMode(g: PartyGame, lv: SoloLevel) {
+    const next = { ...modes, [g]: lv };
+    setModes(next); haptic(6);
+    try { localStorage.setItem(MODES_KEY, JSON.stringify(next)); } catch {}
+  }
+  const [playLevel, setPlayLevel] = useState<SoloLevel>(0);
   const soloRef = useRef<PartyState | null>(null);
   const [recs, setRecs] = useState<Record<PartyGame, Record_> | null>(null);
   const [newBest, setNewBest] = useState(false);
@@ -165,13 +183,15 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
   const soloRound = useRef(0);
   function playSolo(g: PartyGame) {
     soloRound.current = Math.max(soloRound.current, round.current) + 1;
-    const st = soloStart(g, ja, ja ? "きみ" : "You", soloRound.current, clock(), level);
+    const lv = modeOf(g);
+    setPlayLevel(lv);
+    const st = soloStart(g, ja, ja ? "きみ" : "You", soloRound.current, clock(), lv);
     soloRef.current = st;
     lastHearts.current = 0;
     setMyDone(0); setPicked(null); setLock(false);
     setSolo(true); setNote(null);
     take(soloView(st));
-    track("party_solo", { game: g, level });
+    track("party_solo", { game: g, level: lv });
   }
   async function create(g: PartyGame) {
     if (guest) { onNeedAccount(); return; }
@@ -244,14 +264,14 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
     const id = setInterval(() => {
       const st = soloRef.current;
       if (!st) return;
-      const next = soloTick(st, clock(), level);
+      const next = soloTick(st, clock(), playLevel);
       if (next !== st) { soloRef.current = next; }
       take(soloView(next));
       setNow(clock());
     }, 150);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [solo, level]);
+  }, [solo, playLevel]);
   /* online: check in at the pace the moment needs (see useRoomPoll). A poll
      still on its way when the player leaves must not put the room back:
      that made Back look like it did nothing on the results screen. */
@@ -496,12 +516,6 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
         <div className="race-online-menu party-menu">
           <div className="rg-card-title">🎉 {ja ? "みんなであそぶ" : "Multiplayer games"}</div>
           <p className="rg-card-sub">{ja ? `🤖 ひとりでコンピューターと、🌐 みんなで（2〜${PARTY_ROOM_MAX}人）でも。` : `🤖 Solo against the computer, or 🌐 with friends (2–${PARTY_ROOM_MAX}).`}</p>
-          <div className="party-levels" role="radiogroup" aria-label={ja ? "コンピューターのレベル" : "Computer level"}>
-            <span>{ja ? "🤖 レベル" : "🤖 Level"}</span>
-            {SOLO_LEVELS.map((lv) => (
-              <button key={lv.id} role="radio" aria-checked={level === lv.id} className={level === lv.id ? "on" : ""} onClick={() => setLevel(lv.id)}>{lv.icon} {ja ? lv.ja : lv.en}</button>
-            ))}
-          </div>
           <div className="party-picks">
             {(initialGame === "tug" ? PARTY_GAMES : [initialGame, ...PARTY_GAMES.filter((g) => g !== initialGame)]).map((g) => (
               <div key={g} className={`party-pick ${g}${g === initialGame && g !== "tug" ? " first" : ""}`}>
@@ -514,6 +528,14 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
                 <span className="party-pick-btns">
                   <button className="btn btn-primary" onClick={() => playSolo(g)} disabled={busy}>🤖 {ja ? "ひとりで" : "Solo"}</button>
                   <button className="btn" onClick={() => create(g)} disabled={busy}>🌐 {ja ? "みんなで" : "Friends"}</button>
+                </span>
+                <span className="party-modes" role="radiogroup" aria-label={ja ? "ひとりでのモード" : "Solo mode"}>
+                  <span className="party-modes-lbl">{ja ? "🤖 モード" : "🤖 Mode"}</span>
+                  {SOLO_MODES[g].map(([mi, en, mja], lv) => (
+                    <button key={lv} role="radio" aria-checked={modeOf(g) === lv} className={modeOf(g) === lv ? "on" : ""}
+                      onClick={() => pickMode(g, lv as SoloLevel)} aria-label={ja ? mja : en} title={ja ? mja : en}>{mi}</button>
+                  ))}
+                  <i>{ja ? SOLO_MODES[g][modeOf(g)][2] : SOLO_MODES[g][modeOf(g)][1]}</i>
                 </span>
               </div>
             ))}
@@ -647,7 +669,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
         <p className={`party-myteam t${me.team}`}>{ja ? `きみは ${TEAM[me.team][1]}！` : `You're on ${TEAM[me.team][0]}!`}</p>
       )}
       <div className="race-online-foot">
-        <span className="mono">{solo ? `🤖 ${SOLO_LEVELS[level][ja ? "ja" : "en"]}` : `${ja ? "部屋" : "Room"} ${room.code}`}</span>
+        <span className="mono">{solo ? `${SOLO_MODES[game][playLevel][0]} ${SOLO_MODES[game][playLevel][ja ? 2 : 1]}` : `${ja ? "部屋" : "Room"} ${room.code}`}</span>
         <button className="btn btn-ghost" onClick={() => { setRoom(null); setSolo(false); soloRef.current = null; if (!solo) onBack(); }}>{solo ? (ja ? "← ゲームをえらぶ" : "← Games") : (ja ? "退出" : "Leave")}</button>
       </div>
     </div>

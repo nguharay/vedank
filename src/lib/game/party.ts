@@ -91,6 +91,8 @@ export type PartyState = {
   wins: (string | null)[];
   /* (kept for rooms made before Boss Battle left; unused) */
   waves: Record<string, number>;
+  /* Vault Crackers played alone: ms between clues (set by the mode) */
+  drip?: number;
 };
 
 /* Each player's own sums (tug): seeded by the room and their slot, so
@@ -465,13 +467,14 @@ export function buildPartyView(st: PartyState, o: { code: string; hostId: string
       const solo = n <= 1;
       const cur = vInfo.rounds[vInfo.r];
       const sharedIdx = new Set(cur.shared.map((m) => m.v));
-      const mine = solo ? Array.from({ length: vaultDripped(pz.clues.length, vInfo.start, o.now) }, (_, i) => i) : j < 0 ? [] : vaultDeal(pz.clues.length, j, n);
+      const dripMs = st.drip ?? VAULT_DRIP_MS;
+      const dripped = solo ? vaultDripped(pz.clues.length, vInfo.start, o.now, dripMs) : 0;
+      const mine = solo ? Array.from({ length: dripped }, (_, i) => i) : j < 0 ? [] : vaultDeal(pz.clues.length, j, n);
       const reveal = vInfo.phase === "reveal";
-      const dripped = solo ? vaultDripped(pz.clues.length, vInfo.start, o.now) : 0;
       return {
         r: vInfo.r, phase: vInfo.phase, endsAt: vInfo.endsAt, nextAt: vInfo.nextAt,
         digits: String(pz.secret).length, clueCount: pz.clues.length, solo,
-        nextClueAt: solo && dripped < pz.clues.length ? vInfo.start + (dripped - VAULT_DRIP_START + 1) * VAULT_DRIP_MS : null,
+        nextClueAt: solo && dripped < pz.clues.length ? vInfo.start + (dripped - VAULT_DRIP_START + 1) * dripMs : null,
         myClues: mine.map((i) => ({ i, en: pz.clues[i].en, ja: pz.clues[i].ja, shared: sharedIdx.has(i) })),
         shared: cur.shared.filter((m, k, a) => a.findIndex((x) => x.v === m.v) === k && pz.clues[m.v] && !mine.includes(m.v))
           .map((m) => ({ i: m.v, en: pz.clues[m.v].en, ja: pz.clues[m.v].ja, by: keyOf.get(m.id) ?? "?" })),
