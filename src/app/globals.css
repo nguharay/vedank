@@ -4970,3 +4970,10 @@ header .header-home + .header-title{ margin-left:-10px; }
 
 /* my league on the League button: its badge as the icon, its name below */
 .nav-league-name{ font-weight:900; white-space:nowrap; }
+
+/* 🎄 snow over the game screens (December only) */
+.snow-over{ position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:5; }
+.snow-over span{ position:absolute; top:-24px; color:#fff; opacity:.9; -webkit-text-stroke:1px rgba(70,130,200,.75); paint-order:stroke fill; text-shadow:0 0 4px rgba(90,150,220,.6);
+  animation:snowOver linear infinite; }
+@keyframes snowOver{ 0%{ transform:translate(0,0) rotate(0deg); } 50%{ transform:translate(var(--sway),55vh) rotate(160deg); } 100%{ transform:translate(0,108vh) rotate(320deg); } }
+@media (prefers-reduced-motion: reduce){ .snow-over{ display:none; } }
