@@ -124,7 +124,7 @@ const PREF_KEY = "sutraSprint.xmasMusic";
 const SOUND_KEY = "sutraSprint.soundOn";        /* the app's sound switch (useSound) */
 let ctx: AudioContext | null = null, master: GainNode | null = null;
 let armed = false;                              /* this screen wants music */
-let level = 0.11;                               /* softer in a game */
+let level = 0.22;                               /* softer in a game */
 let timer: ReturnType<typeof setInterval> | null = null;
 let loopAt = 0;
 const listeners = new Set<(on: boolean) => void>();
@@ -244,7 +244,7 @@ export function armXmasMusic() {
 }
 /* softer under a game's own sounds, fuller on the menus */
 export function setXmasQuiet(quiet: boolean) {
-  level = quiet ? 0.07 : 0.11;
+  level = quiet ? 0.15 : 0.22;
   if (master && ctx) master.gain.setTargetAtTime(level, ctx.currentTime, 0.3);
 }
 /* Rhythm Tap, the sound switched off, or the season over: quiet */
