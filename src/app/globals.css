@@ -151,6 +151,9 @@ button{ font-family:inherit; }
 @keyframes pathFlow{ to{ stroke-dashoffset:-18; } }
 @media (prefers-reduced-motion: reduce){ .path-svg-line{ animation:none; } }
 .path-row{ position:relative; display:flex; z-index:1; margin-bottom:34px; }
+/* the current stage carries the BATTLE! bubble above it: give it room so it
+   never runs into the name of the stage before */
+.path-row:has(.node-bubble){ margin-top:50px; }
 .path-row.pos-c{ justify-content:center; }
 .path-row.pos-l{ justify-content:flex-start; padding-left:8%; }
 .path-row.pos-r{ justify-content:flex-end; padding-right:8%; }
