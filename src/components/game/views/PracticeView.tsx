@@ -119,6 +119,9 @@ export function PracticeView({
   t: UIDict;
 }) {
   const comboTier = comboStreak >= 9 ? 3 : comboStreak >= 6 ? 2 : comboStreak >= 3 ? 1 : 0;
+  /* once answered, the tiles say so themselves, like in the mini games: the
+     right one turns green and bounces, a wrong pick turns purple and shakes */
+  const tileMark = (o: number) => feedbackOk === null ? "" : o === problem.answer ? " tile-right" : curSelection === o ? " tile-wrong" : "";
   const modeTag = t.practice.modeTags[mode];
   const title = lang === "ja" ? topic.titleJa : topic.title;
   /* The stage is a battle: the monster has PASS_THRESHOLD hit points, each
@@ -229,7 +232,7 @@ export function PracticeView({
             {tileOptions.map((o, i) => (
               <button
                 key={o}
-                className={`choice-tile${curSelection === o ? " picked" : ""}${curSelection === o && shakeTile ? " shake-tile" : ""}${eliminated.includes(o) ? " eliminated" : ""}`}
+                className={`choice-tile${curSelection === o ? " picked" : ""}${curSelection === o && shakeTile ? " shake-tile" : ""}${eliminated.includes(o) ? " eliminated" : ""}${tileMark(o)}`}
                 style={{ "--chars": fmt(o).length } as React.CSSProperties}
                 disabled={eliminated.includes(o)}
                 onClick={() => onSelect(o)}
@@ -245,7 +248,7 @@ export function PracticeView({
             {tileOptions.map((o, i) => (
               <button
                 key={o}
-                className={`target-tile${curSelection === o ? " picked" : ""}${curSelection === o && shakeTile ? " shake-tile" : ""}${eliminated.includes(o) ? " eliminated" : ""}`}
+                className={`target-tile${curSelection === o ? " picked" : ""}${curSelection === o && shakeTile ? " shake-tile" : ""}${eliminated.includes(o) ? " eliminated" : ""}${tileMark(o)}`}
                 style={{ "--chars": fmt(o).length } as React.CSSProperties}
                 disabled={eliminated.includes(o)}
                 onClick={() => onSelect(o)}

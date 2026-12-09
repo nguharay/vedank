@@ -58,12 +58,22 @@ function Crown({ ja, tier }: { ja: boolean; tier: 1 | 2 | 3 }) {
 }
 const crownTier = (streak: number): 0 | 1 | 2 | 3 => (streak >= BLAZE_STREAK ? 3 : streak >= DIAMOND_STREAK ? 2 : streak >= CROWN_STREAK ? 1 : 0);
 
-export function DailyWinnersCard({ data, ja, onPlay }: {
+export function DailyWinnersCard({ data, ja, onPlay, loading }: {
   data: DailyWinners | null; ja: boolean;
+  /* the list has been asked for and is not back yet: grey placeholder rows */
+  loading?: boolean;
   /* shown as a "Play" button while the viewer has not played today */
   onPlay?: () => void;
 }) {
   const [all, setAll] = useState(false);
+  if (!data && loading) {
+    return (
+      <div className="dw-card dw-skel" role="status" aria-label={ja ? "読み込み中" : "Loading"}>
+        <div className="dw-head"><span className="dw-cup" aria-hidden="true">🏆</span><span className="dw-titles"><i className="skel" style={{ width: "62%" }} /><i className="skel skel-thin" style={{ width: "84%" }} /></span></div>
+        {[70, 52, 61].map((w, i) => <div key={i} className="dw-row skel-row"><i className="skel skel-dot" /><i className="skel" style={{ width: `${w}%` }} /><i className="skel skel-end" /></div>)}
+      </div>
+    );
+  }
   if (!data) return null;
   const { winners, isToday } = data;
   const list = all ? winners : winners.slice(0, SHOWN);

@@ -14,6 +14,7 @@ import type { ProgressState } from "@/lib/game/state";
 import { RANKS_JA, STAGE_COUNT, TOPICS, gradCss } from "@/lib/game/topics";
 import type { Lang, Topic } from "@/lib/game/topics";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CollectionCard } from "../Rewards";
 import { StreakIcon } from "../StreakIcon";
 
@@ -98,6 +99,21 @@ export function HomeView({
   const resetMins = Math.floor((resetIn % 3600000) / 60000);
 
   const pathWrapRef = useRef<HTMLDivElement | null>(null);
+  /* "to my stage": a small floating button while the stage you are on is off
+     the screen, so nobody has to scroll the whole map to find it */
+  const [jump, setJump] = useState<"up" | "down" | null>(null);
+  useEffect(() => {
+    const el = pathWrapRef.current?.querySelector<HTMLElement>(".node.current");
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => {
+      setJump(e.isIntersecting ? null : e.boundingClientRect.top < 0 ? "up" : "down");
+    }, { rootMargin: "-70px 0px -110px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [firstIncompleteIdx]);
+  const jumpToStage = () => pathWrapRef.current?.querySelector(".node.current")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  /* someone who has already cleared a stage is carrying on, not starting */
+  const started = TOPICS.some((tp) => topicProgressOf(progress, tp.id).cleared > 0);
   /* coming back from a lesson: scroll the map to it */
   useEffect(() => {
     if (!focusTopic) return;
@@ -190,7 +206,7 @@ export function HomeView({
           right */}
       <div className="home-rail" role="group" aria-label={lang === "ja" ? "レッスンとれんしゅう" : "Lesson and practice"}>
       <div className="continue-card" style={{ background: gradCss(continueTopic.grad) }} onClick={() => onContinue(continueTopic.id, continueStageN)}>
-        <div className="continue-card-label">{lang === "ja" ? "📘 つぎのレッスン" : "📘 Next lesson"}</div>
+        <div className="continue-card-label">{started ? (lang === "ja" ? "▶ つづきから" : "▶ Continue") : (lang === "ja" ? "📘 つぎのレッスン" : "📘 Next lesson")}</div>
         <div className="continue-card-title">
           <span className="continue-monster">{monsterFor(continueTopic.id, continueStageN, lang).emoji}</span>
           {monsterFor(continueTopic.id, continueStageN, lang).name}
@@ -290,6 +306,15 @@ export function HomeView({
         ? "インド式数学の「ひらめき」を、モンスターとのバトルで身につけよう。トピックを順番にクリアして、先へ進もう。"
         : "Learn the clever shortcuts of Vedic maths by battling monsters. Clear topics in order to move ahead."} />
 
+      {/* drawn on the page itself: the view slides in with a transform, which
+          would pin a fixed button to the view instead of the screen */}
+      {jump && createPortal(
+        <button className={`map-jump ${jump}`} onClick={jumpToStage}>
+          <span className="map-jump-arrow" aria-hidden="true">{jump === "down" ? "↓" : "↑"}</span>
+          {lang === "ja" ? "いまのステージへ" : "To my stage"}
+        </button>,
+        document.body
+      )}
       <div className="path-wrap" ref={pathWrapRef}>
         {mapGeo.d && (
           <svg className="path-svg" width={mapGeo.w} height={mapGeo.h} style={{ position: "absolute", top: 0, left: 0, zIndex: 0, pointerEvents: "none" }}>

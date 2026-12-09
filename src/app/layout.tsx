@@ -54,8 +54,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
        rewrote the numbers inside the maths games — "22" became "twenty two"
        and crossword totals came out wrong. The app has its own 日本語 /
        English switch, so the page opts out of machine translation. */
-    <html lang="ja" translate="no">
+    <html lang="ja" translate="no" suppressHydrationWarning>
       <head>
+        {/* the theme is set before the first paint, so the page never flashes
+            bright at night: the saved choice, or by the clock (dark 18:00 to
+            6:00). useTheme.ts keeps it in step afterwards. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("sutraSprint.theme");if(t!=="light"&&t!=="dark"){var h=new Date().getHours();t=h>=18||h<6?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}` }} />
         <meta name="google" content="notranslate" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
