@@ -1,27 +1,49 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const STORE_KEY = "sutraSprint.theme";
+/* "system" is the Auto choice. It follows the clock on the phone: bright in
+   the day, dark from the evening (18:00) until morning (6:00). */
 export type ThemeChoice = "system" | "light" | "dark";
+
+export const NIGHT_FROM = 18;
+export const NIGHT_TO = 6;
+const isNight = () => { const h = new Date().getHours(); return h >= NIGHT_FROM || h < NIGHT_TO; };
+
+function paint(choice: ThemeChoice) {
+  const want = choice === "system" ? (isNight() ? "dark" : "light") : choice;
+  const root = document.documentElement;
+  if (root.getAttribute("data-theme") !== want) root.setAttribute("data-theme", want);
+}
 
 export function useTheme() {
   const [theme, setThemeState] = useState<ThemeChoice>("system");
+  const choice = useRef<ThemeChoice>("system");
 
   useEffect(() => {
+    let saved: ThemeChoice = "system";
     try {
-      const saved = localStorage.getItem(STORE_KEY) as ThemeChoice | null;
-      if (saved) apply(saved);
+      const s = localStorage.getItem(STORE_KEY);
+      if (s === "light" || s === "dark") saved = s;
     } catch {}
+    choice.current = saved;
+    paint(saved);
+    const t0 = setTimeout(() => setThemeState(saved), 0);
+    /* Auto turns over by itself at 18:00 and 6:00, also when the app comes
+       back to the front after a while away */
+    const tick = () => paint(choice.current);
+    const iv = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearTimeout(t0); clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
   }, []);
 
   function apply(next: ThemeChoice) {
+    choice.current = next;
     setThemeState(next);
     try {
       localStorage.setItem(STORE_KEY, next);
     } catch {}
-    const root = document.documentElement;
-    if (next === "system") root.removeAttribute("data-theme");
-    else root.setAttribute("data-theme", next);
+    paint(next);
   }
 
   function cycle() {

@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 
 import { DailyWinnersCard } from "../DailyWinnersCard";
 import type { DailyWinners } from "@/lib/game/league";
@@ -20,6 +21,7 @@ export function DailyView({
   done,
   status,
   winners,
+  winnersLoading,
   lang,
   onStart,
   onPick,
@@ -31,6 +33,7 @@ export function DailyView({
   done: { points: number; correct: number } | null;
   status: DailyStatus | null;
   winners?: DailyWinners | null;
+  winnersLoading?: boolean;
   onStart?: () => void;
   lang: Lang;
   onPick: (v: number) => void;
@@ -51,7 +54,7 @@ export function DailyView({
               ? "同じ問題を世界中のみんなが解いています。次の問題は朝9時に出るよ！"
               : "Everyone in the world got these same questions today. New ones arrive at 9:00 am!"}
           </p>
-          <DailyWinnersCard data={winners ?? null} ja={lang === "ja"} />
+          <DailyWinnersCard data={winners ?? null} loading={winnersLoading} ja={lang === "ja"} />
           <button className="btn btn-primary" onClick={onHome}>
             {lang === "ja" ? "ホームへ" : "Back home"}
           </button>
@@ -74,7 +77,7 @@ export function DailyView({
             : `${DAILY_QUESTIONS} questions, one try a day, new every day at 9:00 am. Get them all right to join the winners.`}</p>
           <button className="btn btn-primary" onClick={onStart}>{lang === "ja" ? "スタート ▶" : "Start ▶"}</button>
         </div>
-        <DailyWinnersCard data={winners ?? null} ja={lang === "ja"} />
+        <DailyWinnersCard data={winners ?? null} loading={winnersLoading} ja={lang === "ja"} />
       </section>
     );
   }
@@ -262,6 +265,8 @@ export function BlitzView({
   lang: Lang;
   t: UIDict;
 }) {
+  /* the tile just tapped, so a wrong pick can shake while the right one lights up */
+  const [picked, setPicked] = useState<{ q: string; o: number } | null>(null);
   return (
     <section className="view active">
       <div className="blitz-hud">
@@ -313,7 +318,8 @@ export function BlitzView({
         <div className="question mono">{problem.prompt} = ?</div>
         <div className="tile-grid">
           {options.map((o) => (
-            <button key={o} className="choice-tile" onClick={() => onSelect(o)}>
+            <button key={o} className={`choice-tile${feedback === null ? "" : o === problem.answer ? " tile-right" : picked?.q === problem.prompt && picked.o === o ? " tile-wrong" : ""}`}
+              onClick={() => { setPicked({ q: problem.prompt, o }); onSelect(o); }}>
               {fmt(o)}
             </button>
           ))}

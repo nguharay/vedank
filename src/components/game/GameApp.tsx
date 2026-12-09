@@ -177,6 +177,17 @@ function pickAskLine(guest: boolean): number {
 }
 
 const MY_LEAGUE_KEY = "sutraSprint.myLeague";
+/* my place on the board, to show how it moved since yesterday */
+const MY_RANK_KEY = "sutraSprint.myRank";
+/* the kinds the Play tab can be narrowed to, and which the small cards are */
+type GameFilter = "all" | "friends" | "action" | "puzzle";
+const GAME_FILTERS: { id: GameFilter; icon: string; en: string; ja: string }[] = [
+  { id: "all", icon: "", en: "All", ja: "ぜんぶ" },
+  { id: "friends", icon: "👥", en: "With friends", ja: "友だちと" },
+  { id: "action", icon: "⚡", en: "Action", ja: "アクション" },
+  { id: "puzzle", icon: "🧩", en: "Puzzle", ja: "パズル" },
+];
+const GAME_KIND: Record<string, string> = { konbini: "action", crossword: "puzzle", memory: "puzzle", match: "puzzle", pop: "action", digitsum: "action" };
 
 export function GameApp({
   initialProgress,
@@ -288,14 +299,42 @@ export function GameApp({
     const tier = leaderboard.me?.position ? leaderboard.me.league : null;
     const t0 = setTimeout(() => setMyLeague(tier), 0);
     try { localStorage.setItem(MY_LEAGUE_KEY, JSON.stringify({ tier, at: Date.now() })); } catch {}
-    return () => clearTimeout(t0);
+    /* places gained or lost since yesterday: the first place seen today is
+       measured against the last one seen on an earlier day */
+    const pos = leaderboard.me?.position ?? null;
+    let move = 0;
+    if (pos) {
+      try {
+        const day = todayKey();
+        const r = JSON.parse(localStorage.getItem(MY_RANK_KEY) || "null") as { day: string; pos: number; base: number } | null;
+        const base = !r ? pos : r.day !== day ? r.pos : r.base;
+        localStorage.setItem(MY_RANK_KEY, JSON.stringify({ day, pos, base }));
+        move = base - pos;
+      } catch {}
+    }
+    const t1 = setTimeout(() => setRankMove(move), 0);
+    return () => { clearTimeout(t0); clearTimeout(t1); };
   }, [leaderboard, guest]);
+  /* shown on the League button: ▲2 (up two places) or ▼1 */
+  const [rankMove, setRankMove] = useState(0);
+  useEffect(() => {
+    if (guest) return;
+    try {
+      const r = JSON.parse(localStorage.getItem(MY_RANK_KEY) || "null") as { day: string; pos: number; base: number } | null;
+      if (!r || r.day !== todayKey()) return;
+      const t0 = setTimeout(() => setRankMove(r.base - r.pos), 0);
+      return () => clearTimeout(t0);
+    } catch {}
+  }, [guest]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
 
   useEffect(() => {
     dailyStatusAction(myTimeZone()).then(setDailyStatus).catch(() => {});
-    dailyWinnersAction(myTimeZone()).then(setDailyWinners).catch(() => {});
+    dailyWinnersAction(myTimeZone()).then(setDailyWinners).catch(() => {}).finally(() => setDailyWinnersLoaded(true));
   }, []);
+  /* until the first answer about today's winners is back, their card shows
+     grey placeholder rows instead of popping in late */
+  const [dailyWinnersLoaded, setDailyWinnersLoaded] = useState(false);
 
   /* the streak the next gem chest opens at: day 5, day 7, then every 7th day */
   const nextChestDay = (n: number) => (n < 5 ? 5 : n < 7 ? 7 : (Math.floor(n / 7) + 1) * 7);
@@ -1092,7 +1131,7 @@ export function GameApp({
   const [runReady, setRunReady] = useState(false);
   const [swingAnim, setSwingAnim] = useState<"hit" | "miss" | null>(null);
   const [comboStreak, setComboStreak] = useState(0);
-  const [feedback, setFeedback] = useState<{ show: boolean; ok: boolean; t2: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ show: boolean; ok: boolean; t2: string; trick?: boolean; open?: boolean } | null>(null);
   const [eliminated, setEliminated] = useState<number[]>([]);
   const [fiftyLeft, setFiftyLeft] = useState(1);
   const [timerKey, setTimerKey] = useState(0);
@@ -1153,6 +1192,7 @@ export function GameApp({
 
   function newStageQuestion(topic: Topic, n: number, q: number) {
     wrongRunRef.current = 0;
+    if (q === 0) stageMissRef.current = 0;
     const diff = STAGE_DIFF[n - 1] as Difficulty;
     /* design lessons: every question of a stage is a design to draw (join the
        digit sums on the circle, or colour the square), each on a different
@@ -1243,6 +1283,9 @@ export function GameApp({
 
   const deadlineRef = useRef(0);
   const hintRemainingRef = useRef<number | null>(null);
+  /* misses on ordinary sums in the stage being played: the second one opens
+     the lesson's trick by itself */
+  const stageMissRef = useRef(0);
   useEffect(() => {
     if (view !== "practice" || !curProblem) return;
     deadlineRef.current = Date.now() + timerMs;
@@ -1397,15 +1440,23 @@ export function GameApp({
     /* A verify question always explains the check, right or wrong. */
     const vq = curProblem.verify;
     const why = vq ? (tfIsTrue ? vq.whyRight : vq.whyWrong)[lang === "ja" ? 1 : 0] : "";
+    const trickOffer = !ok && !vq && !curProblem.draw && !!currentTopic;
+    if (trickOffer) stageMissRef.current += 1;
+    const trickOpen = trickOffer && stageMissRef.current === 2;
     setFeedback({
       show: true,
       ok,
+      /* a miss on an ordinary sum can show the lesson's shortcut: offered as
+         a button the first time, opened by itself on the second miss of a
+         stage (then the game waits for Continue) */
+      trick: trickOffer,
+      open: trickOpen,
       t2: vq ? `${timedOut ? "⏰ " : ""}${why}` : curProblem.draw ? (ok ? "" : `${timedOut ? "⏰ " : ""}${curProblem.draw.shape === "square" ? drawSquareCells(curProblem.draw.t) : Array.from({ length: 10 }, (_, i) => 1 + ((curProblem.draw!.t * (i + 1) - 1) % 9)).join(" → ")}`) : ok ? "" : `${timedOut ? "⏰ " : ""}${curProblem.prompt} = ${fmt(curProblem.answer)}`,
     });
     hasFeedbackRef.current = true;
     if (advanceTimeoutRef.current) clearTimeout(advanceTimeoutRef.current);
     if (curMode !== "arcade") {
-      advanceTimeoutRef.current = setTimeout(() => onFeedbackContinue(), vq ? (ok ? 3500 : 5000) : ok ? 1200 : 2000);
+      if (!trickOpen) advanceTimeoutRef.current = setTimeout(() => onFeedbackContinue(), vq ? (ok ? 3500 : 5000) : ok ? 1200 : trickOffer ? 3200 : 2000);
     }
   }
 
@@ -1459,6 +1510,15 @@ export function GameApp({
     setRuns((r) => r + 1);
     setRunReady(false);
     sound.correct();
+  }
+
+  /* "See the trick" on a wrong answer: stop the countdown to the next
+     question and open the lesson's steps in the banner */
+  function openTrick() {
+    if (advanceTimeoutRef.current) { clearTimeout(advanceTimeoutRef.current); advanceTimeoutRef.current = null; }
+    setFeedback((f) => (f ? { ...f, open: true } : f));
+    sound.click();
+    track("trick_open", { topic: currentTopic?.id });
   }
 
   async function onFeedbackContinue() {
@@ -2063,8 +2123,25 @@ export function GameApp({
     if (id && demoDue(id)) { markDemoSeen(id); setGameDemo({ id, go: fn }); track("demo_view", { game: id }); return; }
     setAutoStartFor(null);
     if (id) track("game_open", { game: id });
+    if (id) nudgeBest(id);
     fn();
   };
+  /* "your best is 42, can you beat it?": a short note as a game opens, for
+     games the player already has a record in */
+  const [bestNudge, setBestNudge] = useState<{ id: string; best: number } | null>(null);
+  function nudgeBest(id: string) {
+    const best = gameBests[id] ?? 0;
+    if (best > 0) setBestNudge({ id, best });
+  }
+  useEffect(() => {
+    if (!bestNudge) return;
+    const t0 = setTimeout(() => setBestNudge(null), 3200);
+    return () => clearTimeout(t0);
+  }, [bestNudge]);
+  const bestText = (id: string, n: number) => id === "sushi" ? `¥${n.toLocaleString("en-US")}` : id === "race" || id === "crossmath" ? `Lv.${n}` : String(n);
+  /* the Play tab's filter chips; a card with any of its kinds matching stays */
+  const [gameFilter, setGameFilter] = useState<GameFilter>("all");
+  const gf = (kinds: string) => gameFilter === "all" || kinds.split(" ").includes(gameFilter);
   /* a game opened from its demo starts at once instead of showing its ready card */
   const [autoStartFor, setAutoStartFor] = useState<string | null>(null);
   const [gameDemo, setGameDemo] = useState<{ id: string; go: () => void } | null>(null);
@@ -3138,8 +3215,8 @@ export function GameApp({
                 <span className="menu-row-val">{sound.on ? t.menu.on : t.menu.off}</span>
               </button>
               <button className="menu-row menu-sub" onClick={theme.cycle}>
-                <span>{theme.theme === "dark" ? "🌙" : theme.theme === "light" ? "☀️" : "🖥️"} {t.menu.theme}</span>
-                <span className="menu-row-val">{theme.theme === "system" ? t.menu.auto : theme.theme === "light" ? t.menu.light : t.menu.dark}</span>
+                <span>{theme.theme === "dark" ? "🌙" : theme.theme === "light" ? "☀️" : "🕒"} {t.menu.theme}</span>
+                <span className="menu-row-val">{theme.theme === "system" ? (ja ? "自動（昼は☀️・夜は🌙）" : "Auto (☀️ day, 🌙 night)") : theme.theme === "light" ? t.menu.light : t.menu.dark}</span>
               </button>
               <button className="menu-row menu-sub" onClick={langHook.toggle}>
                 <span>🌐 {t.menu.language}</span>
@@ -3524,7 +3601,7 @@ export function GameApp({
       {tourOpen && view === "home" && <Tour lang={lang} guest={guest} onDone={() => setTourOpen(false)} />}
       {gameDemo && (
         <GameDemo id={gameDemo.id} lang={lang} onClose={() => setGameDemo(null)}
-          onStart={() => { const { id, go } = gameDemo; setGameDemo(null); setAutoStartFor(id); track("game_open", { game: id, after_demo: true }); go(); }} />
+          onStart={() => { const { id, go } = gameDemo; setGameDemo(null); setAutoStartFor(id); track("game_open", { game: id, after_demo: true }); nudgeBest(id); go(); }} />
       )}
 
       {pushAsk && (
@@ -4041,7 +4118,13 @@ export function GameApp({
                 </div>
               )}
               <div className="leaderboard-panel">
-                {leaderboardLoading && <div className="leaderboard-loading">{ja ? "読み込み中…" : "Loading…"}</div>}
+                {leaderboardLoading && (
+                  <div className="skel-list" role="status" aria-label={ja ? "読み込み中" : "Loading"}>
+                    {[72, 58, 66, 48, 61, 54].map((w, i) => (
+                      <div key={i} className="leaderboard-row skel-row"><i className="skel skel-dot" /><i className="skel" style={{ width: `${w}%` }} /><i className="skel skel-end" /></div>
+                    ))}
+                  </div>
+                )}
                 {!leaderboardLoading && lb && !lb.top.length && <div className="leaderboard-loading">{ja ? "まだだれもいないよ。1番のりになろう！" : "Nobody yet, be the first!"}</div>}
                 {!leaderboardLoading && lb?.top.filter((e) => e.league > 0).map((e, i, rows) => (
                   <Fragment key={e.userId}>
@@ -4504,7 +4587,16 @@ export function GameApp({
                 ? "時間と競って、友だちとバトル。町いちばんのひらめき王をめざそう！"
                 : "Race the clock, battle your friends and prove you're the sharpest mind in the town!"}
             </p>
-            <button className="ttt-card crossmath-feature" onClick={shelf(() => setView("crossmath"), "crossmath")}>
+            {/* the list is long: four chips narrow it to one kind of game */}
+            <div className="game-filters" role="group" aria-label={lang === "ja" ? "ゲームのしゅるい" : "Kind of game"}>
+              {GAME_FILTERS.map((f) => (
+                <button key={f.id} className={`game-filter${gameFilter === f.id ? " on" : ""}`} aria-pressed={gameFilter === f.id}
+                  onClick={() => { setGameFilter(f.id); sound.click(); track("game_filter", { kind: f.id }); }}>
+                  {f.icon && <span aria-hidden="true">{f.icon}</span>}{lang === "ja" ? f.ja : f.en}
+                </button>
+              ))}
+            </div>
+            <button hidden={!gf("puzzle")} className="ttt-card crossmath-feature" onClick={shelf(() => setView("crossmath"), "crossmath")}>
               <span className="feature-art crossmath" aria-hidden="true"><i>7</i><i>+</i><i>5</i><i>×</i><i></i><i>=</i><i>=</i><i></i><i>12</i></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "➕ クロス計算" : "➕ Cross Math"}<span className="feature-new">NEW</span></span>
@@ -4513,7 +4605,7 @@ export function GameApp({
               </span>
               <span className="game-card-go">›</span>
             </button>
-            <button className="ttt-card party-feature" onClick={() => { gameFromHomeRef.current = false; setView("party"); }}>
+            <button hidden={!gf("friends action")} className="ttt-card party-feature" onClick={() => { gameFromHomeRef.current = false; setView("party"); }}>
               <span className="feature-art party" aria-hidden="true"><b>🪢</b><b>🔔</b><b><NinjaKid size="30px" /></b></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🎉 みんなであそぶ" : "🎉 Multiplayer games"}<span className="feature-new">NEW</span></span>
@@ -4521,7 +4613,7 @@ export function GameApp({
               </span>
               <span className="game-card-go">›</span>
             </button>
-            <button className={`ttt-card race-feature${isUnlocked("race") ? "" : " prog-locked"}`} onClick={shelf(() => setView("race"), "race")}>
+            <button hidden={!gf("friends action")} className={`ttt-card race-feature${isUnlocked("race") ? "" : " prog-locked"}`} onClick={shelf(() => setView("race"), "race")}>
               <span className="feature-art race" aria-hidden="true"><b className="fa-flag">🏁</b><b className="fa-r1">🐰</b><b className="fa-r2">🐢</b></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🏁 計算レース" : "🏁 Math Race"}</span>
@@ -4531,7 +4623,7 @@ export function GameApp({
               {!isUnlocked("race") && <span className="prog-lock-chip">🔒 {lang === "ja" ? `あと${gamesToUnlock("race")}回クリアで解放` : `Finish ${gamesToUnlock("race")} more to unlock`}</span>}
               <span className="game-card-go">›</span>
             </button>
-            <button className={`ttt-card sushi-feature${isUnlocked("sushi") ? "" : " prog-locked"}`} onClick={shelf(() => setView("sushi"), "sushi")}>
+            <button hidden={!gf("action")} className={`ttt-card sushi-feature${isUnlocked("sushi") ? "" : " prog-locked"}`} onClick={shelf(() => setView("sushi"), "sushi")}>
               <span className="feature-art sushi" aria-hidden="true"><b className="fa-sushi">🍣</b><b className="fa-guest">🙋</b></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🍣 おすし屋さん" : "🍣 Sushi Shop"}<ArcadeMarks id="sushi" /></span>
@@ -4541,7 +4633,7 @@ export function GameApp({
               {!isUnlocked("sushi") && <span className="prog-lock-chip">🔒 {lang === "ja" ? `あと${gamesToUnlock("sushi")}回クリアで解放` : `Finish ${gamesToUnlock("sushi")} more to unlock`}</span>}
               <span className="game-card-go">›</span>
             </button>
-            <button className={`ttt-card castle-feature${isUnlocked("castle") ? "" : " prog-locked"}`} onClick={shelf(() => setView("castle"), "castle")}>
+            <button hidden={!gf("action")} className={`ttt-card castle-feature${isUnlocked("castle") ? "" : " prog-locked"}`} onClick={shelf(() => setView("castle"), "castle")}>
               <span className="feature-art castle" aria-hidden="true"><b className="fa-castle">🏯</b><b className="fa-foe">👾</b></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🏯 お城をまもれ！" : "🏯 Castle Defense"}<ArcadeMarks id="castle" /></span>
@@ -4551,7 +4643,7 @@ export function GameApp({
               {!isUnlocked("castle") && <span className="prog-lock-chip">🔒 {lang === "ja" ? `あと${gamesToUnlock("castle")}回クリアで解放` : `Finish ${gamesToUnlock("castle")} more to unlock`}</span>}
               <span className="game-card-go">›</span>
             </button>
-            <button className={`ttt-card rhythm-feature${isUnlocked("rhythm") ? "" : " prog-locked"}`} onClick={shelf(() => setView("rhythm"), "rhythm")}>
+            <button hidden={!gf("action")} className={`ttt-card rhythm-feature${isUnlocked("rhythm") ? "" : " prog-locked"}`} onClick={shelf(() => setView("rhythm"), "rhythm")}>
               <span className="feature-art rhythm" aria-hidden="true"><b className="fa-note1">🎵</b><b className="fa-note2">🎶</b></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🎵 リズムタップ" : "🎵 Rhythm Tap"}<ArcadeMarks id="rhythm" /></span>
@@ -4564,7 +4656,7 @@ export function GameApp({
             {/* One board a day, the same for everyone — the bit worth telling
                 a friend about. */}
             {/* Kept at the top: the one game that is as good with a friend as alone. */}
-            <button className="ttt-card" onClick={openTtt}>
+            <button hidden={!gf("friends puzzle")} className="ttt-card" onClick={openTtt}>
               <span className="ttt-card-board" aria-hidden="true">
                 <i>✕</i><i></i><i>○</i><i></i><i>✕</i><i></i><i>○</i><i></i><i>✕</i>
               </span>
@@ -4578,7 +4670,7 @@ export function GameApp({
             {/* The two action games sit up top with the tic-tac-toe card —
                 they are the ones that feel most like a real game. */}
 
-            <button className="daily-game" onClick={startDailyGame}>
+            <button hidden={!gf("puzzle")} className="daily-game" onClick={startDailyGame}>
               <span className="daily-game-tag">{lang === "ja" ? "今日のゲーム" : "GAME OF THE DAY"}</span>
               <span className="daily-game-name">
                 {dailyGameId(todayKey()) === "memory"
@@ -4596,8 +4688,8 @@ export function GameApp({
               </span>
             </button>
 
-            <div className="games-grid">
-              {GAMES.map((g) => (
+            <div className="games-grid" hidden={!GAMES.some((g) => gf(GAME_KIND[g.id] ?? "action"))}>
+              {GAMES.filter((g) => gf(GAME_KIND[g.id] ?? "action")).map((g) => (
                 <button key={g.id} className={`game-card${gameLocked(g.id) ? " locked" : ""}${!gameLocked(g.id) && !isUnlocked(g.id) ? " prog-locked" : ""}`} onClick={g.start} style={{ ["--g" as string]: g.tint }}>
                   <span className="game-card-icon"><GameArt id={g.id} fallback={g.icon} /></span>
                   <span className="game-card-body">
@@ -4616,7 +4708,7 @@ export function GameApp({
                 </button>
               ))}
             </div>
-            <button className={`ttt-card space-feature${isUnlocked("space") ? "" : " prog-locked"}`} onClick={shelf(() => setView("space"), "space")}>
+            <button hidden={!gf("action")} className={`ttt-card space-feature${isUnlocked("space") ? "" : " prog-locked"}`} onClick={shelf(() => setView("space"), "space")}>
               <span className="feature-art space" aria-hidden="true"><b className="fa-rocket">🚀</b><b className="fa-rock">☄️</b></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🚀 スペースシューター" : "🚀 Space Blaster"}<ArcadeMarks id="space" /></span>
@@ -4625,7 +4717,7 @@ export function GameApp({
               </span>
               <span className="game-card-go">›</span>
             </button>
-            <button className={`ttt-card river-feature${isUnlocked("river") ? "" : " prog-locked"}`} onClick={shelf(() => setView("river"), "river")}>
+            <button hidden={!gf("action")} className={`ttt-card river-feature${isUnlocked("river") ? "" : " prog-locked"}`} onClick={shelf(() => setView("river"), "river")}>
               <span className="feature-art river" aria-hidden="true"><b className="fa-frog">🐸</b><b className="fa-pad" /></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🐸 かえるジャンプ" : "🐸 River Hop"}<ArcadeMarks id="river" /></span>
@@ -4634,7 +4726,7 @@ export function GameApp({
               </span>
               <span className="game-card-go">›</span>
             </button>
-            <button className={`ttt-card ninja-feature${isUnlocked("ninja") ? "" : " prog-locked"}`} onClick={shelf(() => setView("ninja"), "ninja")}>
+            <button hidden={!gf("action")} className={`ttt-card ninja-feature${isUnlocked("ninja") ? "" : " prog-locked"}`} onClick={shelf(() => setView("ninja"), "ninja")}>
               <span className="feature-art ninja" aria-hidden="true"><b className="fa-fruit">🍉</b><b className="fa-slash">／</b></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🥷 忍者スライス" : "🥷 Ninja Slice"}<ArcadeMarks id="ninja" /></span>
@@ -4644,7 +4736,7 @@ export function GameApp({
               {!isUnlocked("ninja") && <span className="prog-lock-chip">🔒 {lang === "ja" ? `あと${gamesToUnlock("ninja")}回クリアで解放` : `Finish ${gamesToUnlock("ninja")} more to unlock`}</span>}
               <span className="game-card-go">›</span>
             </button>
-            <button className={`ttt-card run-feature${isUnlocked("runner") ? "" : " prog-locked"}`} onClick={shelf(() => setView("runner"), "runner")}>
+            <button hidden={!gf("action")} className={`ttt-card run-feature${isUnlocked("runner") ? "" : " prog-locked"}`} onClick={shelf(() => setView("runner"), "runner")}>
               <span className="feature-art runner" aria-hidden="true"><b className="fa-boy"><Mascot animated={false} /></b><b className="fa-rock">🪨</b></span>
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "🏃 計算ランナー" : "🏃 Math Runner"}<ArcadeMarks id="runner" /></span>
@@ -4947,6 +5039,7 @@ export function GameApp({
             done={dailyDone}
             status={dailyStatus}
             winners={dailyWinners}
+            winnersLoading={!dailyWinnersLoaded}
             onStart={startDaily}
             lang={lang}
             onPick={onDailyPick}
@@ -5056,7 +5149,15 @@ export function GameApp({
             </button>
             <button className={`bottomnav-item${navAt === "rank" ? " active" : ""}`} onClick={toggleLeaderboard} aria-current={navAt === "rank" ? "page" : undefined}>
               {/* my league's own badge (leaf, wind, thunder, crown) in place of the trophy */}
-              <span className="bottomnav-icon">{myLeague !== null ? <LeagueBadge tier={myLeague} size="26px" /> : <UiIcon name="league" />}</span>
+              <span className="bottomnav-icon">
+                {myLeague !== null ? <LeagueBadge tier={myLeague} size="26px" /> : <UiIcon name="league" />}
+                {myLeague !== null && rankMove !== 0 && (
+                  <span className={`nav-move ${rankMove > 0 ? "up" : "down"}`}
+                    aria-label={lang === "ja" ? (rankMove > 0 ? `きのうより${rankMove}つ上` : `きのうより${-rankMove}つ下`) : (rankMove > 0 ? `Up ${rankMove} since yesterday` : `Down ${-rankMove} since yesterday`)}>
+                    {rankMove > 0 ? "▲" : "▼"}{Math.min(99, Math.abs(rankMove))}
+                  </span>
+                )}
+              </span>
               {myLeague !== null
                 ? <span className="nav-league-name" style={{ color: rankLeague(myLeague).color }}
                     aria-label={lang === "ja" ? `リーグ：${rankLeague(myLeague).nameJa}` : `League: ${rankLeague(myLeague).name}`}>
@@ -5124,8 +5225,17 @@ export function GameApp({
         )}
       </footer>
 
+      {bestNudge && !onMenus && (
+        <div className="best-nudge" role="status" onClick={() => setBestNudge(null)}>
+          <span className="best-nudge-cup" aria-hidden="true">🏆</span>
+          <span>{lang === "ja"
+            ? <>自己ベスト <b className="mono">{bestText(bestNudge.id, bestNudge.best)}</b>。記録をぬりかえよう！</>
+            : <>Your best: <b className="mono">{bestText(bestNudge.id, bestNudge.best)}</b>. Can you beat it?</>}</span>
+        </div>
+      )}
+
       {feedback?.show && (
-        <div className={`feedback-banner show ${feedback.ok ? "good" : "bad"}`} style={{ bottom: footerH }}>
+        <div className={`feedback-banner show ${feedback.ok ? "good" : "bad"}${feedback.open ? " trick-open" : ""}`} style={{ bottom: footerH }}>
           <div className="feedback-sfx-stamp">{lang === "ja" ? (feedback.ok ? "ピンポン♪" : "ブブー") : (feedback.ok ? "Ding! ♪" : "Buzz!")}</div>
           <div className="feedback-inner">
             <div className="feedback-icon">{feedback.ok ? "◯" : "✕"}</div>
@@ -5133,9 +5243,20 @@ export function GameApp({
               <div className="t1">{feedback.ok ? t.practice.correct : t.practice.incorrect}</div>
               <div className="t2">{feedback.t2}</div>
             </div>
+            {feedback.trick && !feedback.open && (
+              <button className="btn feedback-trick-btn" onClick={openTrick}>💡 {lang === "ja" ? "コツ" : "Trick"}</button>
+            )}
             <button className="btn" style={{ flex: "0 0 auto" }} onClick={onFeedbackContinue}>
               {t.practice.continueBtn}
             </button>
+            {feedback.open && currentTopic && (
+              <div className="feedback-trick">
+                <div className="feedback-trick-head">💡 {lang === "ja" ? `コツ：${currentTopic.sutraEnJa}` : `The trick: ${currentTopic.sutraEn}`}</div>
+                <ol>
+                  {(lang === "ja" ? currentTopic.stepsJa : currentTopic.steps).map((step, i) => <li key={i}>{step}</li>)}
+                </ol>
+              </div>
+            )}
           </div>
         </div>
       )}

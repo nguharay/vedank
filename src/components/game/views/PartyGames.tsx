@@ -77,6 +77,22 @@ function recChip(g: PartyGame, r: Record_, ja: boolean): string | null {
   return r.best ? (ja ? `🎯 ${r.wins}勝・最速 ${r.best}問` : `🎯 ${r.wins} wins · fastest ${r.best} calls`) : (ja ? `🎯 ${r.plays}回挑戦` : `🎯 ${r.plays} tries`);
 }
 
+/* the coach line: shown on the first COACH_TIMES rounds of each game */
+const COACH_TIMES = 2;
+const coachKey = (g: PartyGame) => `sutraSprint.coach.${g}`;
+const COACH_TIPS: Record<PartyGame, [string, string]> = {
+  tug: ["Tap the right answer below. Each one pulls the rope!", "下の答えをタップ！正解するたびにつなを引くよ"],
+  buzz: ["Tap the right answer before anyone else does!", "だれよりも早く、正しい答えをタップ！"],
+  bingo: ["Work out the sum, then tap its answer on your card!", "式を計算して、答えのマスをカードからタップ！"],
+  space: ["Tap the rock with the right answer to blast it!", "正しい答えのいん石をタップしてうちおとそう！"],
+  river: ["Tap the lily pad with the right answer to hop!", "正しい答えのハスの葉をタップしてジャンプ！"],
+  tower: ["Tap the right answer below to stack a block!", "下の答えをタップ！正解でブロックを1つ積めるよ"],
+  turf: ["Tap a tile first, then answer its sum to paint it!", "まずマスをタップ。その計算に答えるとぬれるよ"],
+  turfteam: ["Tap a tile first, then answer its sum to paint it!", "まずマスをタップ。その計算に答えるとぬれるよ"],
+  target: ["Tap numbers and signs to build the target number!", "数と記号をタップして、ターゲットの数を作ろう"],
+  vault: ["Read the clues, then tap in the secret number!", "ヒントを読んで、暗証番号を入れよう"],
+};
+
 const allRecs = () => Object.fromEntries(PARTY_GAMES.map((g) => [g, readRec(g)])) as Record<PartyGame, Record_>;
 
 export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode, onJoined, onBack, guest, onNeedAccount, onLobby, createNow, onCreateTaken }: {
@@ -106,6 +122,9 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
   const [taken, setTaken] = useState<string | null>(null);
   /* turf: the tile I tapped and am answering */
   const [sel, setSel] = useState<number | null>(null);
+  /* the one-line "what to tap" tip on a player's first rounds of a game */
+  const [coach, setCoach] = useState<PartyGame | null>(null);
+  const coached = useRef(-2);
   const lastQ = useRef(-1);
   const lastCount = useRef(0);
   const offset = useRef(0);
@@ -324,6 +343,29 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
     const mine = t.owner === me.key || (room.game === "turfteam" && t.team !== null && t.team === me.team);
     return turfQuestionFor(room.seed, i, t.v, t.gold, t.owner !== null && !mine).prompt;
   }) : [];
+
+  /* first-time coach: the first two rounds of each game, one line says what to
+     tap. It shows through the countdown and the opening seconds of play. */
+  const coachGame = room?.game ?? null;
+  const coachRound = room?.round ?? -1;
+  useEffect(() => {
+    if (!coachGame || (status !== "countdown" && status !== "playing")) return;
+    if (coached.current === coachRound) return;
+    coached.current = coachRound;
+    let seen = COACH_TIMES;
+    try { seen = Number(localStorage.getItem(coachKey(coachGame)) || 0); } catch {}
+    if (seen >= COACH_TIMES) return;
+    try { localStorage.setItem(coachKey(coachGame), String(seen + 1)); } catch {}
+    const t0 = setTimeout(() => setCoach(coachGame), 0);
+    return () => clearTimeout(t0);
+  }, [coachGame, coachRound, status]);
+  useEffect(() => {
+    if (!coach) return;
+    if (status !== "countdown" && status !== "playing") { const t0 = setTimeout(() => setCoach(null), 0); return () => clearTimeout(t0); }
+    if (status !== "playing") return;
+    const t1 = setTimeout(() => setCoach(null), 7000);
+    return () => clearTimeout(t1);
+  }, [coach, status]);
 
   /* celebrate a win once per round */
   useEffect(() => {
@@ -582,6 +624,12 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
         {game === "tower" && <TowerStage room={room} ja={ja} now={now} pulse={fx?.kind === "pull" ? fx.k : 0} onThrow={throwBall} />}
         {isTurfGame(game) && <TurfStage room={room} ja={ja} now={now} sel={sel} onSel={(i) => { if (!lock) { setSel(i); setPicked(null); haptic(8); } }} prompts={turfPrompts} />}
 
+        {coach === game && (status === "countdown" || status === "playing") && (
+          <div className="party-coach" role="status" onClick={() => setCoach(null)}>
+            <span className="party-coach-hand" aria-hidden="true">👇</span>
+            <span>{COACH_TIPS[game][ja ? 1 : 0]}</span>
+          </div>
+        )}
         {status === "countdown" && room.startAt !== null && (
           <div key={secsLeft(room.startAt)} className="race-count mono">{Math.max(1, secsLeft(room.startAt))}</div>
         )}
