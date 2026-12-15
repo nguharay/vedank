@@ -903,15 +903,20 @@ export const TOPICS: Topic[] = [
         const chk = raw <= 0 ? raw + 9 : ds(raw);
         const neg = (x: number) => (x < 0 ? `−${-x}` : String(x));
         const expr = dsT.join(` ${sym} `);
-        const step = raw <= 0
-          ? `${expr} = ${neg(raw)} → ${neg(raw)} + 9 → ${chk}`
-          : `${expr} = ${raw}${raw !== chk ? ` → ${chk}` : ""}`;
-        const dsList = (en: boolean) => terms.map((t, i) => (en ? `DS of ${t} → ${dsT[i]}` : `${t} の数字和 → ${dsT[i]}`)).join(en ? ", " : "、");
+        /* a Digit Sum of 9 is the same as 0 (the book writes "9 or 0"), so it
+           is never shown as a bare 0 or a bare 9 */
+        const nine = (v: number, en: boolean) => (v === 9 || v === 0 ? (en ? "9 or 0" : "9 または 0") : String(v));
+        const step = (en: boolean) => raw === 0
+          ? `${expr} = ${nine(0, en)}`
+          : raw < 0
+          ? `${expr} = ${neg(raw)} → ${neg(raw)} + 9 → ${nine(chk, en)}`
+          : `${expr} = ${raw}${raw !== chk ? ` → ${nine(chk, en)}` : raw === 9 ? (en ? " (9 or 0)" : "（9 または 0）") : ""}`;
+        const dsList = (en: boolean) => terms.map((t, i) => (en ? `DS of ${t} → ${nine(dsT[i], true)}` : `${t} の数字和 → ${nine(dsT[i], false)}`)).join(en ? ", " : "、");
         const why = (shown: number): [string, string] => {
           const ok = ds(shown) === chk;
           return [
-            `${dsList(true)}. ${verb}: ${step}. DS of ${shown} → ${ds(shown)}, so the answer is ${ok ? "correct ◯" : "not correct ✕"}`,
-            `${dsList(false)}。${verbJa}：${step}。${shown} の数字和 → ${ds(shown)}。だから答えは${ok ? "正しい ◯" : "まちがい ✕"}`,
+            `${dsList(true)}. ${verb}: ${step(true)}. DS of ${shown} → ${nine(ds(shown), true)}, so the answer is ${ok ? "correct ◯" : "not correct ✕"}`,
+            `${dsList(false)}。${verbJa}：${step(false)}。${shown} の数字和 → ${nine(ds(shown), false)}。だから答えは${ok ? "正しい ◯" : "まちがい ✕"}`,
           ];
         };
         return {

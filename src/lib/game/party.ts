@@ -23,7 +23,7 @@
    client draws it. */
 import { raceQuestion, type ChoiceRound } from "./minigames";
 import { targetInfo, targetPuzzle, tText } from "./target";
-import { vaultInfo, vaultPuzzle, vaultDeal, vaultDripped, VAULT_DRIP_MS, VAULT_DRIP_START } from "./vault";
+import { vaultInfo, vaultPuzzle, vaultDeal, vaultDripped, vaultTeamOpen, VAULT_DRIP_MS, VAULT_DRIP_START, VAULT_TEAM_OPEN_MS, VAULT_TEAM_EVERY_MS } from "./vault";
 
 export type PartyGame = "tug" | "buzz" | "bingo" | "space" | "river" | "tower" | "turf" | "turfteam" | "target" | "vault";
 export const PARTY_GAMES: PartyGame[] = ["target", "vault", "turf", "turfteam", "tower", "tug", "buzz", "bingo", "space", "river"];
@@ -409,7 +409,9 @@ export type PartyView = {
     r: number; phase: "play" | "reveal"; endsAt: number; nextAt: number;
     digits: number; clueCount: number; solo: boolean; nextClueAt: number | null;
     myClues: { i: number; en: string; ja: string; shared: boolean }[];
-    shared: { i: number; en: string; ja: string; by: string }[];
+    shared: { i: number; en: string; ja: string; by: string | null }[];   /* by null: opened for the team by the clock */
+    nextOpenAt?: number | null;                                        /* together: when the next unshared clue opens for all */
+    fitsMine?: number | null;                                          /* my last wrong guess fits all the clues I can see */
     wrong: { key: string; v: number }[]; myGuesses: number;
     holders: { key: string; n: number }[];
     crackedBy: string | null; answer: number | null; allClues: { en: string; ja: string }[] | null;
@@ -466,18 +468,32 @@ export function buildPartyView(st: PartyState, o: { code: string; hostId: string
       const n = entries.length, j = entries.findIndex(([id]) => id === o.viewerId);
       const solo = n <= 1;
       const cur = vInfo.rounds[vInfo.r];
-      const sharedIdx = new Set(cur.shared.map((m) => m.v));
       const dripMs = st.drip ?? VAULT_DRIP_MS;
       const dripped = solo ? vaultDripped(pz.clues.length, vInfo.start, o.now, dripMs) : 0;
       const mine = solo ? Array.from({ length: dripped }, (_, i) => i) : j < 0 ? [] : vaultDeal(pz.clues.length, j, n);
       const reveal = vInfo.phase === "reveal";
+      /* together: unshared clues open to everyone over time (first ones first) */
+      const opened = solo ? 0 : vaultTeamOpen(pz.clues.length, vInfo.start, Math.min(o.now, vInfo.endsAt));
+      const sharedMoves = cur.shared.filter((m, k, a) => a.findIndex((x) => x.v === m.v) === k && pz.clues[m.v]);
+      const autoIdx = Array.from({ length: opened }, (_, i) => i).filter((i) => !sharedMoves.some((m) => m.v === i));
+      const sharedIdx = new Set([...sharedMoves.map((m) => m.v), ...autoIdx]);
+      const known = new Set([...mine, ...sharedIdx]);
+      const nextOpenAt = !solo && opened < pz.clues.length ? vInfo.start + VAULT_TEAM_OPEN_MS + opened * VAULT_TEAM_EVERY_MS : null;
+      /* my last wrong guess fits every clue I can see: the rest of the team's
+         clues are what rule it out, so say that instead of a bare "wrong" */
+      const myLastWrong = [...cur.wrong].reverse().find((m) => m.id === o.viewerId);
+      const fitsMine = !!myLastWrong && known.size < pz.clues.length && [...known].every((i) => pz.clues[i].test(myLastWrong.v));
       return {
         r: vInfo.r, phase: vInfo.phase, endsAt: vInfo.endsAt, nextAt: vInfo.nextAt,
         digits: String(pz.secret).length, clueCount: pz.clues.length, solo,
         nextClueAt: solo && dripped < pz.clues.length ? vInfo.start + (dripped - VAULT_DRIP_START + 1) * dripMs : null,
         myClues: mine.map((i) => ({ i, en: pz.clues[i].en, ja: pz.clues[i].ja, shared: sharedIdx.has(i) })),
-        shared: cur.shared.filter((m, k, a) => a.findIndex((x) => x.v === m.v) === k && pz.clues[m.v] && !mine.includes(m.v))
-          .map((m) => ({ i: m.v, en: pz.clues[m.v].en, ja: pz.clues[m.v].ja, by: keyOf.get(m.id) ?? "?" })),
+        shared: [
+          ...sharedMoves.filter((m) => !mine.includes(m.v)).map((m) => ({ i: m.v, en: pz.clues[m.v].en, ja: pz.clues[m.v].ja, by: keyOf.get(m.id) ?? "?" })),
+          ...autoIdx.filter((i) => !mine.includes(i)).map((i) => ({ i, en: pz.clues[i].en, ja: pz.clues[i].ja, by: null as string | null })),
+        ],
+        nextOpenAt,
+        fitsMine: fitsMine ? myLastWrong!.v : null,
         wrong: cur.wrong.map((m) => ({ key: keyOf.get(m.id) ?? "?", v: m.v })),
         myGuesses: st.wins.filter((w) => w?.startsWith(`g|${vInfo.r}|${o.viewerId}|`)).length,
         holders: solo ? [] : entries.map(([id], k) => ({ key: keyOf.get(id)!, n: vaultDeal(pz.clues.length, k, n).length })),

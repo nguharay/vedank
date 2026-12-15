@@ -4064,6 +4064,12 @@ export function GameApp({
           next = ja ? `${gapTo(lb.above)}で ${lb.above.name} さんをぬかせるよ！` : `${gapTo(lb.above)} to pass ${lb.above.name}!`;
         }
         /* someone just behind: the push to keep going */
+        /* 👑: the top player whose "Fix Your Misses" list is empty (older
+           servers without the field: first place, as before) */
+        const crownId = lb?.crown !== undefined ? lb.crown : lb?.top[0]?.userId ?? null;
+        const missChip = (n?: number) => (n ?? 0) > 0
+          ? <span className="lb-misses mono" title={ja ? "まちがいなおし" : "Misses to fix"}>🩹{n! > 999 ? "999+" : n}</span>
+          : null;
         const chase = me?.position && lb?.below && me.lessons - lb.below.lessons <= 1
           ? (ja ? `${lb.below.name} さんがすぐ後ろにいるよ！` : `${lb.below.name} is right behind you!`)
           : null;
@@ -4097,7 +4103,7 @@ export function GameApp({
               {lb && me && (
                 <div className="lb-me" style={me.position ? { borderColor: L(me.league).color } : undefined}>
                   <div className="lb-me-top">
-                    <span className="lb-me-pos">{me.position ? <><LeagueBadge tier={me.league} size="1em" /> {ja ? `${me.position}位` : `#${me.position}`}{me.position === 1 && <LeagueCrown ja={ja} />}</> : "-"}</span>
+                    <span className="lb-me-pos">{me.position ? <><LeagueBadge tier={me.league} size="1em" /> {ja ? `${me.position}位` : `#${me.position}`}{crownId === me.userId && <LeagueCrown ja={ja} />}</> : "-"}</span>
                     <span className="lb-me-stats">
                       <span><UiIcon name="learn" size="1em" /> <b className="mono">{me.lessons}</b><small> / {lb.lessonsTotal}</small></span>
                       <span><i className="lb-ico" aria-hidden="true">⭐</i><b className="mono">{me.stars}</b></span>
@@ -4111,6 +4117,14 @@ export function GameApp({
                       : me.position === 1 ? (ja ? "いま1位！みんなが追いかけてくるよ。ステージをすすめよう" : "You're #1! Others are coming, keep clearing stages!")
                       : next}
                   </div>
+                  {me.position && (me.misses ?? 0) > 0 && (
+                    <button className="lb-me-misses" onClick={() => { setLeaderboardOpen(false); startReview(); }}>
+                      🩹 {ja
+                        ? `まちがいなおしが ${me.misses}問。ぜんぶなおすと👑をもらえるよ`
+                        : `${me.misses} misses to fix. Fix them all to earn the 👑`}
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  )}
                   {chase && <div className="lb-me-chase">{chase}</div>}
                   <button className="btn btn-primary lb-go" onClick={() => { setLeaderboardOpen(false); goHome(); }}>
                     <UiIcon name="learn" size="1.1em" /> {ja ? "ステージをすすめる" : "Clear a stage"}
@@ -4135,9 +4149,10 @@ export function GameApp({
                     )}
                     <div className={`leaderboard-row${e.userId === me?.userId ? " me" : ""}`}>
                       <span className={`leaderboard-rank${i < 3 ? ` top${i + 1}` : ""}`}>{i + 1}</span>
-                      {i === 0 && <LeagueCrown ja={ja} />}
+                      {e.userId === crownId && <LeagueCrown ja={ja} />}
                       {e.userId === me?.userId ? youName(e.name) : <span className="leaderboard-name">{e.name}</span>}
                       {badge(e.topics)}
+                      {missChip(e.misses)}
                       <span className="lb-lessons mono"><UiIcon name="learn" size="1em" /> {e.lessons}</span>
                       <span className="lb-stars mono"><i className="lb-ico" aria-hidden="true">⭐</i>{e.stars}</span>
                     </div>
@@ -4148,6 +4163,7 @@ export function GameApp({
                     <span className="leaderboard-rank">{me.position}</span>
                     {youName(me.name)}
                     {badge(me.topics)}
+                    {missChip(me.misses)}
                     <span className="lb-lessons mono"><UiIcon name="learn" size="1em" /> {me.lessons}</span>
                     <span className="lb-stars mono"><i className="lb-ico" aria-hidden="true">⭐</i>{me.stars}</span>
                   </div>

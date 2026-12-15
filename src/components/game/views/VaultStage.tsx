@@ -96,15 +96,21 @@ function Board({ room, ja, now, onMove }: Props) {
             ))}
             {v.shared.map((c) => (
               <div key={`s${c.i}`} className="vt-clue team">
-                <span>{ja ? c.ja : c.en}</span><em>{nameOf(c.by)}</em>
+                <span>{ja ? c.ja : c.en}</span><em>{c.by === null ? (ja ? "🔓 自動" : "🔓 Auto") : nameOf(c.by)}</em>
               </div>
             ))}
             {!v.solo && (
               <div className="vt-holders">{ja ? `チームのヒントは全部で${v.clueCount}こ：` : `The team holds ${v.clueCount} clues: `}
-                {v.holders.map((h) => `${nameOf(h.key)} ${h.n}`).join(ja ? "・" : ", ")}</div>
+                {v.holders.map((h) => `${nameOf(h.key)} ${h.n}`).join(ja ? "・" : ", ")}
+                {v.nextOpenAt ? <b>{ja ? ` 🔓 ${secs(v.nextOpenAt)}秒後にヒントが1つ自動で開くよ` : ` 🔓 One more clue opens for everyone in ${secs(v.nextOpenAt)}s`}</b> : null}</div>
             )}
           </div>
 
+          {v.fitsMine != null && v.fitsMine !== v.answer && (
+            <div className="vt-fits">{ja
+              ? `${v.fitsMine} はきみのヒントには合うけど、ちがったよ。友だちのヒントも見てみよう！`
+              : `${v.fitsMine} fits your clues, but it is not it. Your team's clues rule it out. Ask them!`}</div>
+          )}
           {v.wrong.length > 0 && (
             <div className="vt-wrong">{ja ? "ちがった数：" : "Not it: "}
               {v.wrong.map((w, i) => <span key={i} className="mono" title={nameOf(w.key)}>{w.v}</span>)}

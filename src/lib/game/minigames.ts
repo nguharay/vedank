@@ -80,6 +80,33 @@ export function matchScore(pairs: number, seconds: number, mistakes: number): nu
 
 
 /* Digit sum, repeated until one digit: 4,383 → 18 → 9. */
+/* The Digit Sum worked the book's way: add two at a time and fold any two-digit
+   result back to one digit straight away (4+8 = 12 → 1+2 = 3, then 3+7 = 10 →
+   1+0 = 1). A 9 counts as 0, so it is skipped. A final 9 reads "9 (0)". */
+export function digitSumSteps(n: number, ja: boolean): string {
+  const ds = String(Math.abs(n)).split("").map(Number);
+  const nines = ds.filter((d) => d === 9).length;
+  const rest = ds.filter((d) => d !== 9 && d !== 0);   /* 0s add nothing either */
+  const parts: string[] = [];
+  const short = rest.length > 4;                       /* long numbers: the compact form */
+  let r = rest[0] ?? 0;
+  const tail = rest.slice(1);
+  tail.forEach((d, k) => {
+    /* after a 9 → 0, start again from this digit (said out loud if it is the last) */
+    if (r === 0) { if (k === tail.length - 1) parts.push(short ? `0+${d}=${d}` : `0+${d} = ${d}`); r = d; return; }
+    const s = r + d;
+    const f = s > 9 ? Math.floor(s / 10) + (s % 10) : s;
+    /* a 9 along the way is 0 too, so the next digit starts fresh */
+    const zero = f === 9 && k < tail.length - 1;
+    parts.push((s > 9 ? (short ? `${r}+${d}=${s}→${f}` : `${r}+${d} = ${s} → ${Math.floor(s / 10)}+${s % 10} = ${f}`) : (short ? `${r}+${d}=${s}` : `${r}+${d} = ${s}`)) + (zero ? (short ? "→0" : " → 0") : ""));
+    r = zero ? 0 : f;
+  });
+  const end = r === 9 || r === 0 ? (ja ? "9（0）" : "9 (0)") : String(r);
+  const skip = nines ? (ja ? `9は0なのでとばす。` : `9 counts as 0, skip it. `) : "";
+  if (!parts.length) return `${skip}${ja ? "答え" : "Answer"} ${end}`;
+  return `${skip}${parts.join(ja ? "、" : ", ")}${r === 9 ? (ja ? "（9は0と同じ）" : " (9 = 0)") : ""}`;
+}
+
 export function digitSum(n: number): number {
   let x = Math.abs(n);
   while (x > 9) x = String(x).split("").reduce((a, c) => a + Number(c), 0);
@@ -148,7 +175,7 @@ export const QUICK_GAMES: QuickGame[] = [
     id: "digitsum", icon: "9️⃣", tint: "var(--sun1)",
     name: "Digit Sum", nameJa: "数字の合計",
     blurb: "Fold the digits down to one.", blurbJa: "各位の数字をたして、一けたにしよう。",
-    hintJa: "数字をぜんぶたして、一けたになるまでくり返す", hintEn: "Add the digits until one remains",
+    hintJa: "2つずつたして、2けたになったらすぐ1けたに。9は0としてとばす", hintEn: "Add two at a time; fold 2 digits to 1 at once. Skip 9s (9 = 0)",
     next: (streak) => {
       /* longer numbers as the streak grows: 3–4 digits, 4–5 from streak 6,
          then 6 from 20, 7 from 35, 8 from 50 and 9 from 65 on */
@@ -157,10 +184,7 @@ export const QUICK_GAMES: QuickGame[] = [
         : ri(streak >= 6 ? 1000 : 100, streak >= 6 ? 99999 : 9999);
       const ds = digitSum(n);
       const o = numericOptions(ds, 4, (x) => [1,2,3,4,5,6,7,8,9].filter((d) => d !== x));
-      const firstPass = String(n).split("").reduce((s, c) => s + Number(c), 0);
-      return { prompt: `${fmtN(n)}`, ...o,
-        noteJa: `${String(n).split("").join("+")} = ${firstPass}${firstPass > 9 ? ` → ${ds}` : ""}`,
-        noteEn: `${String(n).split("").join("+")} = ${firstPass}${firstPass > 9 ? ` → ${ds}` : ""}` };
+      return { prompt: `${fmtN(n)}`, ...o, noteJa: digitSumSteps(n, true), noteEn: digitSumSteps(n, false) };
     },
   },
 ];
