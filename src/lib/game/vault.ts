@@ -27,6 +27,14 @@ export const VAULT_BASE = 30;
 export const VAULT_MAX_GUESSES = 15;      /* per player per vault */
 export const VAULT_DRIP_MS = 8_000;
 export const VAULT_DRIP_START = 2;
+/* playing together: a clue nobody has shared opens for the whole team after
+   VAULT_TEAM_OPEN_MS, then one more every VAULT_TEAM_EVERY_MS. A friend who
+   wandered off (or never pressed Share) can no longer leave the vault
+   unsolvable, which is what made a right-looking code come back wrong. */
+export const VAULT_TEAM_OPEN_MS = 30_000;
+export const VAULT_TEAM_EVERY_MS = 12_000;
+export const vaultTeamOpen = (clues: number, start: number, now: number) =>
+  now < start + VAULT_TEAM_OPEN_MS ? 0 : Math.min(clues, 1 + Math.floor((now - start - VAULT_TEAM_OPEN_MS) / VAULT_TEAM_EVERY_MS));
 
 /* the secret's range, vault by vault */
 const RANGES: [number, number][] = [[10, 99], [100, 999], [100, 999], [1000, 9999], [1000, 9999]];
@@ -62,7 +70,7 @@ function cluesFor(n: number, r: number, rand: () => number): VClue[] {
   a = Math.max(lo === 10 ? 10 : lo, a);
   let b = Math.min(hi + 1, a + width);
   if (n >= b) { b = Math.min(hi + 1, Math.ceil((n + 1) / step) * step); a = b - width; }
-  if (b - a < hi - lo + 1) add(`It is between ${a} and ${b}.`, `${a}から${b}のあいだ`, (x) => x > a && x < b);
+  if (b - a < hi - lo + 1) add(`It is more than ${a} and less than ${b}.`, `${a}より大きく、${b}より小さい`, (x) => x > a && x < b);
 
   /* above or below a round number */
   const mark = Math.round((lo + rand() * (hi - lo)) / step) * step;
@@ -162,7 +170,7 @@ export function vaultPuzzle(seed: number, r: number): VPuzzle {
     const n = lo + 7;
     const text = (en: string, ja: string, test: (x: number) => boolean): VClue => ({ en, ja, test });
     return { secret: n, clues: [
-      text(`It is between ${lo} and ${lo + 10}.`, `${lo}から${lo + 10}のあいだ`, (x) => x > lo && x < lo + 10),
+      text(`It is more than ${lo} and less than ${lo + 10}.`, `${lo}より大きく、${lo + 10}より小さい`, (x) => x > lo && x < lo + 10),
       text("It is odd.", "奇数（2でわり切れない）", (x) => x % 2 === 1),
       text(`Its ones digit is 7.`, "一の位は 7", (x) => x % 10 === 7),
     ] };

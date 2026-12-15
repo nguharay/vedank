@@ -2,7 +2,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { leagueAt, leagueCutoff } from "./rankLeague";
 import { getDb } from "@/db";
 import { stageOutcome } from "./state";
-import { topicProgress, arenaProgress, users, inventory } from "@/db/schema";
+import { topicProgress, arenaProgress, users, inventory, mistakes } from "@/db/schema";
 import { TOPICS, QUESTIONS_PER_STAGE, STAGE_COUNT, GUEST_TOPICS } from "./topics";
 import { PUZZLES } from "./matchstick";
 import type { ProgressState, TopicProgressRow } from "./state";
@@ -261,6 +261,7 @@ export type LeaderboardEntry = {
   stars: number;         /* ⭐ earned across those stages (3 a stage at most) */
   dailyStreak: number;
   topics: number;        /* topics finished: every stage cleared */
+  misses: number;        /* "Fix Your Misses" questions waiting now (due, not yet learned) */
   league: number;        /* Rank league tier, see rankLeague.ts (0 if not ranked yet) */
 };
 
@@ -271,6 +272,7 @@ export type LeaderboardData = {
   below: LeaderboardEntry | null;                                /* the player one place below me: "X is catching up" */
   nextGate: LeaderboardEntry | null;                             /* the last player inside the next league up: pass them to move up */
   total: number;                                                 /* how many players are ranked */
+  crown?: string | null;                                         /* who wears 👑: the top player whose misses are all fixed */
   lessonsTotal: number;
 };
 
@@ -279,10 +281,15 @@ export async function getLeaderboard(
   limit = 30
 ): Promise<LeaderboardData> {
   const db = getDb();
-  const [userRows, tRows] = await Promise.all([
+  const [userRows, tRows, missRows] = await Promise.all([
     db.select({ id: users.id, name: users.name, dailyStreak: users.dailyStreak }).from(users),
     db.select().from(topicProgress),
+    /* misses waiting to be fixed, per player: the crown needs this list cleared */
+    db.select({ userId: mistakes.userId, n: sql<number>`count(*)::int` }).from(mistakes)
+      .where(and(eq(mistakes.retired, false), sql`${mistakes.dueAt} <= now()`))
+      .groupBy(mistakes.userId),
   ]);
+  const missOf = new Map(missRows.map((r) => [r.userId, Number(r.n) || 0]));
 
   const live = new Set(TOPICS.map((t) => t.id));
   const agg = new Map<string, { lessons: number; stars: number; topics: number; at: number }>();
@@ -305,7 +312,7 @@ export async function getLeaderboard(
   const pos = new Map(ranked.map((e, i) => [e.userId, i + 1]));
   const strip = (e: (typeof all)[number]): LeaderboardEntry => {
     const p = pos.get(e.userId);
-    return { userId: e.userId, name: e.name, lessons: e.lessons, stars: e.stars, dailyStreak: e.dailyStreak, topics: e.topics, league: p ? leagueAt(p, n) : 0 };
+    return { userId: e.userId, name: e.name, lessons: e.lessons, stars: e.stars, dailyStreak: e.dailyStreak, topics: e.topics, misses: missOf.get(e.userId) ?? 0, league: p ? leagueAt(p, n) : 0 };
   };
 
   const top = ranked.slice(0, limit).map(strip);
@@ -316,7 +323,10 @@ export async function getLeaderboard(
   const below = idx >= 0 && idx + 1 < n ? strip(ranked[idx + 1]) : null;
   const myTier = idx >= 0 ? leagueAt(idx + 1, n) : -1;
   const nextGate = myTier < 3 && n ? strip(ranked[Math.min(n, leagueCutoff(myTier + 1, n)) - 1]) : null;
-  return { top, me, above, below, nextGate: nextGate && nextGate.userId !== currentUserId ? nextGate : null, total: n, lessonsTotal: LESSONS_TOTAL };
+  /* 👑 goes to the highest-ranked player with no misses waiting: being first
+     is not enough while "Fix Your Misses" still has questions in it */
+  const crown = ranked.find((e) => (missOf.get(e.userId) ?? 0) === 0)?.userId ?? null;
+  return { top, me, above, below, nextGate: nextGate && nextGate.userId !== currentUserId ? nextGate : null, total: n, lessonsTotal: LESSONS_TOTAL, crown };
 }
 
 export { QUESTIONS_PER_STAGE, PUZZLES };

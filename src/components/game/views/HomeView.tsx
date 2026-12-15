@@ -202,7 +202,7 @@ export function HomeView({
 
         <>
       {/* one swipeable row instead of stacked cards: the next lesson, then
-          Magic Tricks, Fix Your Misses and the Speed Quiz peeking in from the
+          Fix Your Misses, Magic Tricks and the Speed Quiz peeking in from the
           right */}
       <div className="home-rail" role="group" aria-label={lang === "ja" ? "レッスンとれんしゅう" : "Lesson and practice"}>
       <div className="continue-card" style={{ background: gradCss(continueTopic.grad) }} onClick={() => onContinue(continueTopic.id, continueStageN)}>
@@ -216,18 +216,7 @@ export function HomeView({
         <span className="continue-card-arrow">▶</span>
       </div>
 
-      <div className="blitz-cta trick-cta" onClick={onOpenTricks}>
-        <div className="blitz-cta-icon">🔮</div>
-        <div className="blitz-cta-info">
-          <div className="blitz-cta-title">{lang === "ja" ? "マジックモード" : "Magic Tricks"}</div>
-          <div className="blitz-cta-sub">
-            {lang === "ja" ? "友だちをおどろかせる4つのネタ" : "Four tricks to amaze your friends"}
-          </div>
-        </div>
-        <span className="blitz-cta-arrow">›</span>
-      </div>
-
-      {/* mistakes to fix (or when the next ones are due) */}
+      {/* mistakes to fix (or when the next ones are due): right after the next lesson */}
       {reviewCount > 0 ? (
         <button className="review-cta" onClick={onStartReview}>
           <div className="review-cta-icon">🩹</div>
@@ -269,6 +258,17 @@ export function HomeView({
           )}
         </div>
       ) : null}
+
+      <div className="blitz-cta trick-cta" onClick={onOpenTricks}>
+        <div className="blitz-cta-icon">🔮</div>
+        <div className="blitz-cta-info">
+          <div className="blitz-cta-title">{lang === "ja" ? "マジックモード" : "Magic Tricks"}</div>
+          <div className="blitz-cta-sub">
+            {lang === "ja" ? "友だちをおどろかせる4つのネタ" : "Four tricks to amaze your friends"}
+          </div>
+        </div>
+        <span className="blitz-cta-arrow">›</span>
+      </div>
 
       {/* the timed drill */}
       <div className="blitz-cta" onClick={onOpenBlitz}>

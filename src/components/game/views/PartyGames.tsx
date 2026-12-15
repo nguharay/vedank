@@ -625,7 +625,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
         {isTurfGame(game) && <TurfStage room={room} ja={ja} now={now} sel={sel} onSel={(i) => { if (!lock) { setSel(i); setPicked(null); haptic(8); } }} prompts={turfPrompts} />}
 
         {coach === game && (status === "countdown" || status === "playing") && (
-          <div className="party-coach" role="status" onClick={() => setCoach(null)}>
+          <div className={`party-coach${game === "vault" || game === "target" || game === "tower" ? " below-top" : ""}`} role="status" onClick={() => setCoach(null)}>
             <span className="party-coach-hand" aria-hidden="true">👇</span>
             <span>{COACH_TIPS[game][ja ? 1 : 0]}</span>
           </div>

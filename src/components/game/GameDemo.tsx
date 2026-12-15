@@ -58,7 +58,7 @@ function Digit({ d, x, y, skip = "" }: { d: string; x: number; y: number; skip?:
 }
 
 const QUICK_EXAMPLES: Record<string, { prompt: string; tiles: Tile[]; tap: number; note: string }> = {
-  digitsum: { prompt: "487 → ?", tiles: row3(["1", "10", "19"]), tap: 0, note: "4+8+7 = 19 → 1+9 = 10 → 1" },
+  digitsum: { prompt: "487 → ?", tiles: row3(["1", "10", "19"]), tap: 0, note: "4+8 = 12 → 1+2 = 3, 3+7 = 10 → 1+0 = 1" },
 };
 
 const DEMOS: Record<string, Demo> = {

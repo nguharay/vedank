@@ -967,6 +967,10 @@ circle.stick-tip.sel-tip{ fill:#2B6FEA; }
 
 /* ---------- leaderboard panel ---------- */
 .leaderboard-panel{ display:flex; flex-direction:column; gap:6px; padding:6px 8px 10px; max-height:320px; overflow-y:auto; }
+/* misses still to fix, beside a player's name; the 👑 waits until they are all fixed */
+.lb-misses{ flex:0 0 auto; font-size:11px; font-weight:900; color:var(--wrong-dk); background:color-mix(in srgb, var(--wrong) 14%, var(--surface)); border:1.5px solid color-mix(in srgb, var(--wrong) 40%, transparent); border-radius:999px; padding:1px 6px; }
+.lb-me-misses{ display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; margin:8px 0 2px; padding:8px 11px; border-radius:12px; border:2px dashed color-mix(in srgb, var(--wrong) 55%, transparent);
+  background:color-mix(in srgb, var(--wrong) 9%, var(--surface)); color:var(--wrong-dk); font:inherit; font-size:12.5px; font-weight:800; text-align:left; cursor:pointer; }
 .leaderboard-loading{ text-align:center; font-size:12.5px; color:var(--muted); font-weight:700; padding:16px 0; }
 /* grey placeholder shapes while a list is on its way (league board, challenge winners) */
 .skel{ display:block; height:12px; border-radius:6px; background:linear-gradient(90deg, var(--surface-3) 25%, color-mix(in srgb, var(--surface-3) 45%, var(--surface)) 45%, var(--surface-3) 65%) 0 0 / 220% 100%; animation:skelShine 1.25s linear infinite; }
@@ -3949,6 +3953,8 @@ html[data-nav="right"]::view-transition-new(app-main){ animation:.26s ease-out b
 .party-coach{ position:absolute; z-index:6; left:10px; right:10px; top:10px; display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:14px;
   background:rgba(255,255,255,.96); color:#191B2E; border:2.5px solid #15162B; box-shadow:3px 3px 0 #15162B; font-weight:900; font-size:13.5px; line-height:1.35;
   cursor:pointer; animation:coachIn .35s cubic-bezier(.2,.9,.3,1); }
+/* games with their own top bar (score, clock, leader): the tip sits under it */
+.party-coach.below-top{ top:50px; }
 .party-coach-hand{ flex:0 0 auto; font-size:20px; animation:coachTap 1s ease-in-out infinite; }
 @keyframes coachIn{ from{ opacity:0; transform:translateY(-10px); } to{ opacity:1; transform:none; } }
 @keyframes coachTap{ 0%,100%{ transform:none; } 50%{ transform:translateY(4px) scale(.92); } }
@@ -4615,10 +4621,19 @@ html[data-nav="right"]::view-transition-new(app-main){ animation:.26s ease-out b
 .tower-cloud::before{ width:30px; height:30px; left:12px; top:-14px; } .tower-cloud::after{ width:22px; height:22px; left:36px; top:-10px; }
 .tower-cloud.c1{ top:34px; left:-80px; } .tower-cloud.c2{ top:78px; left:-80px; animation-delay:-9s; transform:scale(.7); } .tower-cloud.c3{ top:20px; left:-80px; animation-delay:-16s; transform:scale(.85); }
 @keyframes towerCloud{ from{ transform:translateX(0) } to{ transform:translateX(calc(100vw + 120px)) } }
+/* the leader in words, under the clock */
+.tower-lead{ position:absolute; z-index:4; left:10px; right:10px; top:19px; display:flex; align-items:center; justify-content:space-between; gap:8px; pointer-events:none; }
+.tower-lead-top{ min-width:0; max-width:70%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 10px; border-radius:999px; background:linear-gradient(90deg,#ffe07a,#ffb800); color:#3a2600;
+  border:2px solid #1d1b33; font-size:12.5px; font-weight:900; box-shadow:0 2px 0 #1d1b33; }
+.tower-lead-top b{ font-weight:900; }
+.tower-lead-me{ flex:0 0 auto; padding:3px 9px; border-radius:999px; background:#fff; color:#1d1b33; border:2px solid #1d1b33; font-size:12px; font-weight:900; }
+/* the tallest tower glows gold so it stands out in a crowded row */
+.tower-lane.leading .tower-col{ filter:drop-shadow(0 0 6px #ffd84a) drop-shadow(0 0 2px #ffb800); }
+.tower-lane.leading .tower-name{ color:#8a5a00; background:#fff3c4; border-radius:6px; padding:0 4px; }
 .tower-clock{ position:absolute; left:10px; right:10px; top:8px; height:6px; border-radius:3px; background:rgba(0,0,0,.15); }
 .tower-clock i{ display:block; height:100%; border-radius:3px; background:var(--ink); transition:width .3s linear; }
 .tower-field.boss .tower-clock i{ background:#fff; }
-.tower-banner{ position:absolute; left:50%; top:22px; transform:translateX(-50%); z-index:5; white-space:nowrap; font-weight:900; font-size:14px; padding:6px 14px; border-radius:999px; border:3px solid #1d1b33; box-shadow:0 4px 0 #1d1b33; animation:towerPop .35s cubic-bezier(.34,1.56,.64,1); }
+.tower-banner{ position:absolute; left:50%; top:46px; transform:translateX(-50%); z-index:5; white-space:nowrap; font-weight:900; font-size:14px; padding:6px 14px; border-radius:999px; border:3px solid #1d1b33; box-shadow:0 4px 0 #1d1b33; animation:towerPop .35s cubic-bezier(.34,1.56,.64,1); }
 .tower-banner.ball{ background:#fff3c4; color:#1d1b33; animation:towerPop .35s cubic-bezier(.34,1.56,.64,1), towerPulse 1s .35s ease-in-out infinite; }
 .tower-banner.boss{ background:#ff4a3d; color:#fff; }
 .tower-banner.gold{ background:linear-gradient(90deg,#ffe07a,#ffb800); color:#5a3a00; }
@@ -4985,6 +5000,10 @@ header .header-home + .header-title{ margin-left:-10px; }
 .vt-clue.team em{ color:#2a7fb0; }
 .vt-share{ flex:none; font-size:11.5px; font-weight:900; padding:5px 9px; border-radius:99px; border:2px solid #1d1b33; background:#ffd84a; color:#1d1b33; cursor:pointer; }
 .vt-holders{ font-size:11.5px; font-weight:700; opacity:.7; text-align:center; }
+/* a wrong guess that fits every clue I can see: the team's clues decide it */
+.vt-fits{ margin:6px 0 2px; padding:7px 10px; border-radius:10px; font-size:12.5px; font-weight:800; line-height:1.4;
+  background:color-mix(in srgb, var(--sun1, #ffb800) 18%, var(--surface)); border:2px dashed color-mix(in srgb, var(--sun1, #ffb800) 60%, transparent); }
+.vt-holders b{ display:block; margin-top:3px; font-weight:800; }
 .vt-wrong{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; font-size:12px; font-weight:800; }
 .vt-wrong span{ background:#ffe1dc; border:1.5px solid #e8452c; border-radius:8px; padding:1px 7px; text-decoration:line-through; color:#b2321f; }
 .vt-pad{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }

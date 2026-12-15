@@ -36,6 +36,14 @@ export function TowerStage({ room, ja, now, pulse, onThrow }: {
   const unit = Math.max(7, Math.min(30, Math.floor(165 / topH)));
   const leader = room.status !== "done" && lanes.length ? [...all].sort((a, b) => b.score - a.score)[0] : null;
   const leading = leader && leader.score > 0 && all.filter((p) => p.score === leader.score).length === 1 ? leader.key : null;
+  /* who is on top, said in words: with many towers the tallest is hard to
+     pick out at a glance, so the leader (or the players tied for it) and my
+     own place sit in a strip under the clock */
+  const ranked = [...all].sort((a, b) => b.score - a.score);
+  const topScore = ranked[0]?.score ?? 0;
+  const tops = topScore > 0 ? ranked.filter((p) => p.score === topScore) : [];
+  const myPlace = me ? 1 + ranked.filter((p) => p.score > me.score).length : 0;
+  const who = (p: (typeof all)[number]) => (p.me ? (ja ? "きみ" : "You") : p.name);
 
   /* a wrecking ball swings on a lane whose hit count just went up, and a
      "gold!" flash when my gold count does: both are derived from the previous
@@ -71,6 +79,14 @@ export function TowerStage({ room, ja, now, pulse, onThrow }: {
       <span className="tower-cloud c1" aria-hidden="true" /><span className="tower-cloud c2" aria-hidden="true" /><span className="tower-cloud c3" aria-hidden="true" />
       <div className="tower-clock" aria-hidden="true"><i style={{ width: `${frac * 100}%` }} /></div>
 
+      {room.status !== "done" && tops.length > 0 && (
+        <div className="tower-lead" aria-live="polite">
+          <span className="tower-lead-top">👑 {tops.length === 1
+            ? <><b>{who(tops[0])}</b> <span className="mono">{topScore}</span></>
+            : <>{ja ? `${tops.length}人が同点` : `${tops.length}-way tie`} <span className="mono">{topScore}</span></>}</span>
+          {me && !tops.includes(me) && <span className="tower-lead-me">{ja ? `きみ ${myPlace}位` : `You #${myPlace}`}</span>}
+        </div>
+      )}
       {boss && room.status !== "done" && <div className="tower-banner boss">⚡ {ja ? "ボスタイム！ブロック2倍" : "BOSS TIME: blocks count ×2"}</div>}
       {!boss && canTarget && <div className="tower-banner ball">🪨 {ja ? `鉄球 ×${myBalls}：ライバルのタワーをタップ！` : `Wrecking ball ×${myBalls}: tap a rival's tower!`}</div>}
       {!boss && !canTarget && goldAt && now - goldAt < 900 ? <div className="tower-banner gold">✨ {ja ? "ゴールドブロック！" : "GOLD BLOCK!"}</div> : null}
@@ -85,7 +101,7 @@ export function TowerStage({ room, ja, now, pulse, onThrow }: {
           const winner = room.status === "done" && tw.winnerKeys.includes(p.key);
           const Tag = target ? "button" : "div";
           return (
-            <Tag key={p.key} className={`tower-lane${p.me ? " me" : ""}${hit ? " hit" : ""}${target ? " target" : ""}${winner ? " winner" : ""}`}
+            <Tag key={p.key} className={`tower-lane${p.me ? " me" : ""}${hit ? " hit" : ""}${target ? " target" : ""}${winner ? " winner" : ""}${leading === p.key ? " leading" : ""}`}
               onClick={target ? () => onThrow(p.key) : undefined} aria-label={target ? (ja ? `${p.name}のタワーに鉄球` : `Drop the ball on ${p.name}`) : undefined}>
               <span className="tower-col" style={{ height: h * unit + 10 }}>
                 {Array.from({ length: h }, (_, i) => {
