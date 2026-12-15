@@ -967,8 +967,7 @@ circle.stick-tip.sel-tip{ fill:#2B6FEA; }
 
 /* ---------- leaderboard panel ---------- */
 .leaderboard-panel{ display:flex; flex-direction:column; gap:6px; padding:6px 8px 10px; max-height:320px; overflow-y:auto; }
-/* misses still to fix, beside a player's name; the 👑 waits until they are all fixed */
-.lb-misses{ flex:0 0 auto; font-size:11px; font-weight:900; color:var(--wrong-dk); background:color-mix(in srgb, var(--wrong) 14%, var(--surface)); border:1.5px solid color-mix(in srgb, var(--wrong) 40%, transparent); border-radius:999px; padding:1px 6px; }
+/* my own misses still to fix (only on my card, never on the public board) */
 .lb-me-misses{ display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; margin:8px 0 2px; padding:8px 11px; border-radius:12px; border:2px dashed color-mix(in srgb, var(--wrong) 55%, transparent);
   background:color-mix(in srgb, var(--wrong) 9%, var(--surface)); color:var(--wrong-dk); font:inherit; font-size:12.5px; font-weight:800; text-align:left; cursor:pointer; }
 .leaderboard-loading{ text-align:center; font-size:12.5px; color:var(--muted); font-weight:700; padding:16px 0; }

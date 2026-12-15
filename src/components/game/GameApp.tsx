@@ -4067,9 +4067,6 @@ export function GameApp({
         /* 👑: the top player whose "Fix Your Misses" list is empty (older
            servers without the field: first place, as before) */
         const crownId = lb?.crown !== undefined ? lb.crown : lb?.top[0]?.userId ?? null;
-        const missChip = (n?: number) => (n ?? 0) > 0
-          ? <span className="lb-misses mono" title={ja ? "まちがいなおし" : "Misses to fix"}>🩹{n! > 999 ? "999+" : n}</span>
-          : null;
         const chase = me?.position && lb?.below && me.lessons - lb.below.lessons <= 1
           ? (ja ? `${lb.below.name} さんがすぐ後ろにいるよ！` : `${lb.below.name} is right behind you!`)
           : null;
@@ -4152,7 +4149,6 @@ export function GameApp({
                       {e.userId === crownId && <LeagueCrown ja={ja} />}
                       {e.userId === me?.userId ? youName(e.name) : <span className="leaderboard-name">{e.name}</span>}
                       {badge(e.topics)}
-                      {missChip(e.misses)}
                       <span className="lb-lessons mono"><UiIcon name="learn" size="1em" /> {e.lessons}</span>
                       <span className="lb-stars mono"><i className="lb-ico" aria-hidden="true">⭐</i>{e.stars}</span>
                     </div>
@@ -4163,7 +4159,6 @@ export function GameApp({
                     <span className="leaderboard-rank">{me.position}</span>
                     {youName(me.name)}
                     {badge(me.topics)}
-                    {missChip(me.misses)}
                     <span className="lb-lessons mono"><UiIcon name="learn" size="1em" /> {me.lessons}</span>
                     <span className="lb-stars mono"><i className="lb-ico" aria-hidden="true">⭐</i>{me.stars}</span>
                   </div>
