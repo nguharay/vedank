@@ -261,7 +261,7 @@ export type LeaderboardEntry = {
   stars: number;         /* ⭐ earned across those stages (3 a stage at most) */
   dailyStreak: number;
   topics: number;        /* topics finished: every stage cleared */
-  misses: number;        /* "Fix Your Misses" questions waiting now (due, not yet learned) */
+  misses: number;        /* my own "Fix Your Misses" count (0 for everyone else: private) */
   league: number;        /* Rank league tier, see rankLeague.ts (0 if not ranked yet) */
 };
 
@@ -312,7 +312,7 @@ export async function getLeaderboard(
   const pos = new Map(ranked.map((e, i) => [e.userId, i + 1]));
   const strip = (e: (typeof all)[number]): LeaderboardEntry => {
     const p = pos.get(e.userId);
-    return { userId: e.userId, name: e.name, lessons: e.lessons, stars: e.stars, dailyStreak: e.dailyStreak, topics: e.topics, misses: missOf.get(e.userId) ?? 0, league: p ? leagueAt(p, n) : 0 };
+    return { userId: e.userId, name: e.name, lessons: e.lessons, stars: e.stars, dailyStreak: e.dailyStreak, topics: e.topics, misses: e.userId === currentUserId ? missOf.get(e.userId) ?? 0 : 0, league: p ? leagueAt(p, n) : 0 };
   };
 
   const top = ranked.slice(0, limit).map(strip);
