@@ -4114,7 +4114,9 @@ export function GameApp({
                       : me.position === 1 ? (ja ? "いま1位！みんなが追いかけてくるよ。ステージをすすめよう" : "You're #1! Others are coming, keep clearing stages!")
                       : next}
                   </div>
-                  {me.position && (me.misses ?? 0) > 0 && (
+                  {/* only in the Legend league (tier 3): everyone below should
+                      focus on finishing topics, not on clearing misses */}
+                  {me.position && me.league === 3 && (me.misses ?? 0) > 0 && (
                     <button className="lb-me-misses" onClick={() => { setLeaderboardOpen(false); startReview(); }}>
                       🩹 {ja
                         ? `まちがいなおしが ${me.misses}問。ぜんぶなおすと👑をもらえるよ`
