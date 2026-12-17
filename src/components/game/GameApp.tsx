@@ -52,7 +52,7 @@ import {
   stageOutcome,
   type ProgressState,
 } from "@/lib/game/state";
-import { deleteMyAccountAction, finishStageAction, solvePuzzleAction, leaderboardAction, dailyStatusAction, dailyWinnersAction, submitDailyAction } from "@/lib/actions/game-actions";
+import { deleteMyAccountAction, finishStageAction, solvePuzzleAction, leaderboardAction, dailyStatusAction, dailyWinnersAction, startDailyAction, answerDailyAction } from "@/lib/actions/game-actions";
 import {
   shopStateAction, buyItemAction,
   importGuestProgressAction,
@@ -367,48 +367,89 @@ export function GameApp({
     if (guestLocked("daily")) return;
     setDailyQs([]);
     setDailyDone(null);
+    setDailyErr(false);
     dailyWinnersAction(myTimeZone()).then(setDailyWinners).catch(() => {});
+    /* the app was left open past 9:00: today's status is a new one */
+    if (dailyStatus?.day !== todayKey()) dailyStatusAction(myTimeZone()).then(setDailyStatus).catch(() => {});
     setView("daily");
   }
-  function startDaily() {
-    if (dailyStatus?.played) return;
-    setDailyQs(dailyQuestions(todayKey()));
-    setDailyIdx(0);
-    setDailyCorrect(0);
-    setDailyPick(null);
-    setDailyDone(null);
-    dailyStartRef.current = Date.now();
-    setView("daily");
+  /* One attempt a day. Every answer is saved on the server as it is tapped, so
+     leaving (or closing the app) and coming back carries on at the next
+     question. The tapped answer is also noted on this device until the server
+     has it: closing the app at once, or losing the connection, cannot undo it. */
+  const DAILY_PENDING = "sutraSprint.dailyPending";
+  async function saveDailyAnswer(st: DailyStatus, idx: number, ok: boolean): Promise<DailyStatus> {
+    try { localStorage.setItem(DAILY_PENDING, JSON.stringify({ at: st.startedAt, idx, ok })); } catch {}
+    for (let tries = 0; ; tries++) {
+      try {
+        const next = await answerDailyAction(st.day, idx, ok, myTimeZone());
+        try { localStorage.removeItem(DAILY_PENDING); } catch {}
+        return next;
+      } catch (e) {
+        if (tries >= 2) throw e;
+        await new Promise((r) => setTimeout(r, 700));
+      }
+    }
+  }
+  function finishDaily(st: DailyStatus) {
+    const total = st.total;
+    track("daily_done", { score: st.points, correct: st.correct, questions: total, secs: st.startedAt ? Math.round((Date.now() - st.startedAt) / 1000) : 0 });
+    setDailyDone({ points: st.points, correct: st.correct });
+    dailyWinnersAction(myTimeZone()).then(setDailyWinners).catch(() => {});
+    if (st.correct >= 6) confetti.burstCenter();
+  }
+  async function startDaily() {
+    if (dailyStatus?.played || dailyBusy) return;
+    setDailyBusy(true);
+    setDailyErr(false);
+    try {
+      let st = await startDailyAction(myTimeZone());
+      try {
+        const left = JSON.parse(localStorage.getItem(DAILY_PENDING) || "null") as { at: number; idx: number; ok: boolean } | null;
+        if (left && !st.played && left.at === st.startedAt && left.idx === st.answered) {
+          st = await saveDailyAnswer(st, left.idx, left.ok);
+          if (st.played) finishDaily(st);
+        }
+      } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
+      setDailyStatus(st);
+      setDailyPick(null);
+      if (!st.played) {
+        setDailyDone(null);
+        setDailyQs(dailyQuestions(st.day));
+      }
+      setView("daily");
+    } catch {
+      setDailyErr(true);
+    } finally {
+      setDailyBusy(false);
+    }
   }
 
   async function onDailyPick(v: number) {
-    if (dailyPick !== null) return;
-    const q = dailyQs[dailyIdx];
-    const ok = v === q.problem.answer;
+    const st = dailyStatus;
+    if (dailyPick !== null || !st || st.played) return;
+    const idx = st.answered;
+    const ok = v === dailyQs[idx].problem.answer;
     setDailyPick(v);
+    const saving = saveDailyAnswer(st, idx, ok);
     if (ok) {
-      setDailyCorrect((c) => c + 1);
       sound.correct();
       haptic(14);
     } else {
       sound.wrong();
       haptic([20, 40, 20]);
     }
-    const nextCorrect = dailyCorrect + (ok ? 1 : 0);
-    setTimeout(async () => {
-      if (dailyIdx + 1 >= dailyQs.length) {
-        const elapsed = Date.now() - dailyStartRef.current;
-        const res = await submitDailyAction(nextCorrect, elapsed, myTimeZone());
-        track("daily_done", { score: res.points, correct: res.correct, questions: dailyQs.length, secs: Math.round(elapsed / 1000) });
-        setDailyDone({ points: res.points, correct: res.correct });
-        setDailyStatus({ day: todayKey(), played: true, correct: res.correct, total: dailyQs.length, points: res.points });
-        dailyWinnersAction(myTimeZone()).then(setDailyWinners).catch(() => {});
-        if (res.correct >= 6) confetti.burstCenter();
-      } else {
-        setDailyIdx((i) => i + 1);
-        setDailyPick(null);
-      }
-    }, 750);
+    try {
+      const [next] = await Promise.all([saving, new Promise((r) => setTimeout(r, 750))]);
+      setDailyStatus(next);
+      setDailyPick(null);
+      if (next.played) finishDaily(next);
+    } catch {
+      /* not saved (no connection): back to the lobby, where Continue sends it */
+      setDailyQs([]);
+      setDailyPick(null);
+      setDailyErr(true);
+    }
   }
 
   async function toggleLeaderboard() {
@@ -1152,8 +1193,8 @@ export function GameApp({
   const [dailyWinners, setDailyWinners] = useState<DailyWinners | null>(null);
   const [dailyQs, setDailyQs] = useState<DailyQuestion[]>([]);
   /* the Daily tab (winners, Start or result) as opposed to the quiz running */
-  const [dailyIdx, setDailyIdx] = useState(0);
-  const [dailyCorrect, setDailyCorrect] = useState(0);
+  const [dailyBusy, setDailyBusy] = useState(false);
+  const [dailyErr, setDailyErr] = useState(false);
   const [dailyPick, setDailyPick] = useState<number | null>(null);
   const [dailyDone, setDailyDone] = useState<{ points: number; correct: number } | null>(null);
   const dailyTab = view === "daily" && (dailyQs.length === 0 || !!dailyDone || !!dailyStatus?.played);
@@ -1163,7 +1204,6 @@ export function GameApp({
   const musicHere = view !== "rhythm";
   useEffect(() => { if (xmas && musicHere && sound.on) armXmasMusic(); else disarmXmasMusic(); }, [xmas, musicHere, sound.on]);
   useEffect(() => { setXmasQuiet(!onMenus); }, [onMenus]);
-  const dailyStartRef = useRef(0);
   /* which bottom-bar item is open, so it can be lit */
   const navAt = leaderboardOpen ? "rank" : dailyTab ? "daily" : view === "games" ? "play" : view === "train" ? "train" : "home";
   const [stageIntro, setStageIntro] = useState<number | null>(null);
@@ -1483,7 +1523,8 @@ export function GameApp({
     if (curMode === "type") {
       const val = (typeInputRef.current?.value || "").trim().replace(/,/g, "");
       if (val === "") return;
-      ok = Number(val) === curProblem.answer;
+      /* a digit sum of 9 is written 0, and a typed 9 means the same */
+      ok = Number(val) === curProblem.answer || (currentTopic?.id === "digitsum" && curProblem.answer === 0 && Number(val) === 9);
       given = fmt(Number(val));
       typeInputRef.current?.blur();
     } else if (curMode === "truefalse") {
@@ -2144,7 +2185,7 @@ export function GameApp({
   const gf = (kinds: string) => gameFilter === "all" || kinds.split(" ").includes(gameFilter);
   /* a game opened from its demo starts at once instead of showing its ready card */
   const [autoStartFor, setAutoStartFor] = useState<string | null>(null);
-  const [gameDemo, setGameDemo] = useState<{ id: string; go: () => void } | null>(null);
+  const [gameDemo, setGameDemo] = useState<{ id: string; go: () => void; replay?: boolean } | null>(null);
   /* launch any game by id — for the unlock / "try this next" buttons */
   function launchGame(id: string) {
     const g = GAMES.find((x) => x.id === id);
@@ -3601,7 +3642,7 @@ export function GameApp({
       {tourOpen && view === "home" && <Tour lang={lang} guest={guest} onDone={() => setTourOpen(false)} />}
       {gameDemo && (
         <GameDemo id={gameDemo.id} lang={lang} onClose={() => setGameDemo(null)}
-          onStart={() => { const { id, go } = gameDemo; setGameDemo(null); setAutoStartFor(id); track("game_open", { game: id, after_demo: true }); nudgeBest(id); go(); }} />
+          onStart={() => { const { id, go, replay } = gameDemo; setGameDemo(null); if (replay) return; setAutoStartFor(id); track("game_open", { game: id, after_demo: true }); nudgeBest(id); go(); }} />
       )}
 
       {pushAsk && (
@@ -4480,6 +4521,10 @@ export function GameApp({
                 <div className="match-stat"><span className="match-stat-k">{lang === "ja" ? "自己ベスト" : "Best"}</span><span className="match-stat-v mono">{quickBest}</span></div>
               </div>
               <p className="match-hint">{lang === "ja" ? g.hintJa : g.hintEn}</p>
+              {/* the demo plays by itself only the first few times; here it can be opened again */}
+              <button className="how-again" onClick={() => setGameDemo({ id: g.id, go: () => {}, replay: true })}>
+                <span aria-hidden="true">❔</span> {lang === "ja" ? "あそびかた" : "How to play"}
+              </button>
               {!quickOver && (
                 <>
                   <div className="quick-prompt mono">{quickRound.prompt}</div>
@@ -5047,7 +5092,9 @@ export function GameApp({
         {view === "daily" && (
           <DailyView
             qs={dailyQs}
-            idx={dailyIdx}
+            idx={dailyStatus?.answered ?? 0}
+            busy={dailyBusy}
+            error={dailyErr}
             pick={dailyPick}
             done={dailyDone}
             status={dailyStatus}

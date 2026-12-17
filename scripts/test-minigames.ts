@@ -42,7 +42,7 @@ ok("score never goes negative", matchScore(1, 9999, 9999) === 0);
 
 /* digitSum drives the Digit Sum quick game, so pin it directly. */
 ok("digit sum folds to one figure", digitSum(1192) === 4);
-ok("multiples of nine fold to nine", digitSum(99) === 9 && digitSum(81) === 9);
+ok("multiples of nine are cast out to 0", digitSum(99) === 0 && digitSum(81) === 0);
 ok("single figures are themselves", digitSum(7) === 7);
 
 /* ---------- Game of the Day ---------- */

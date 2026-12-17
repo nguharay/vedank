@@ -81,7 +81,10 @@ export const dailyChallenge = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     day: date("day").notNull(),
     correct: integer("correct").notNull().default(0),
+    /* 0 while the attempt is still under way, the question count once finished */
     total: integer("total").notNull().default(0),
+    /* questions answered so far, saved one by one so quitting cannot undo them */
+    answered: integer("answered").notNull().default(0),
     elapsedMs: integer("elapsed_ms").notNull().default(0),
     points: integer("points").notNull().default(0),
     playedAt: timestamp("played_at", { withTimezone: true }).defaultNow().notNull(),

@@ -3,62 +3,68 @@ import { getDb } from "@/db";
 import { dailyChallenge, users } from "@/db/schema";
 import { DAILY_QUESTIONS, scoreDaily, todayKey } from "./daily";
 
+/* One attempt a day, saved as it goes. Start makes the row (total 0), every
+   answer moves `answered` on by one, and the last one fills in the total, time
+   and points. Quitting therefore changes nothing: the next Start carries on at
+   the same question, and the clock has been running since the first Start. */
 export type DailyStatus = {
   day: string;
-  played: boolean;
+  played: boolean;             /* finished */
+  startedAt: number | null;    /* under way or finished: when it was started */
+  answered: number;
   correct: number;
   total: number;
   points: number;
 };
 
-export async function getDailyStatus(userId: string, tz?: string): Promise<DailyStatus> {
-  const db = getDb();
-  const day = todayKey(tz);
-  const row = (
-    await db
-      .select()
-      .from(dailyChallenge)
-      .where(and(eq(dailyChallenge.userId, userId), eq(dailyChallenge.day, day)))
-      .limit(1)
-  )[0];
+const dayRow = async (userId: string, day: string) =>
+  (await getDb().select().from(dailyChallenge)
+    .where(and(eq(dailyChallenge.userId, userId), eq(dailyChallenge.day, day))).limit(1))[0];
+
+function statusOf(day: string, row: typeof dailyChallenge.$inferSelect | undefined): DailyStatus {
+  const played = !!row && row.total > 0;
   return {
-    day,
-    played: !!row,
+    day, played,
+    startedAt: row ? row.playedAt.getTime() : null,
+    answered: played ? row.total : row?.answered ?? 0,
     correct: row?.correct ?? 0,
-    total: row?.total ?? DAILY_QUESTIONS,
+    total: played ? row.total : DAILY_QUESTIONS,
     points: row?.points ?? 0,
   };
 }
 
-/** Records the one allowed attempt for today. */
-export async function submitDaily(userId: string, correct: number, elapsedMs: number, tz?: string) {
-  const db = getDb();
+export async function getDailyStatus(userId: string, tz?: string): Promise<DailyStatus> {
   const day = todayKey(tz);
+  return statusOf(day, await dayRow(userId, day));
+}
 
-  const existing = (
-    await db
-      .select()
-      .from(dailyChallenge)
-      .where(and(eq(dailyChallenge.userId, userId), eq(dailyChallenge.day, day)))
-      .limit(1)
-  )[0];
-  if (existing) {
-    return { alreadyPlayed: true, points: existing.points, correct: existing.correct };
-  }
+/** Starts today's attempt, or returns the one already under way. */
+export async function startDaily(userId: string, tz?: string): Promise<DailyStatus> {
+  const day = todayKey(tz);
+  await getDb().insert(dailyChallenge).values({ userId, day }).onConflictDoNothing();
+  return statusOf(day, await dayRow(userId, day));
+}
 
-  const safeCorrect = Math.max(0, Math.min(DAILY_QUESTIONS, Math.floor(correct)));
-  const points = scoreDaily(safeCorrect, Math.max(0, elapsedMs));
+/** Saves the answer to question idx. Only the next unanswered question counts,
+ * so a repeat, a second tab or a replay leaves the attempt as it is. The day
+ * comes from Start: a challenge begun just before 9:00 can still be finished. */
+export async function answerDaily(userId: string, day: string, idx: number, ok: boolean, tz?: string): Promise<DailyStatus> {
+  const today = todayKey(tz);
+  if (day !== today && day !== dayBefore(today)) return getDailyStatus(userId, tz);
+  const row = await dayRow(userId, day);
+  if (!row || row.total > 0 || row.answered !== idx || idx >= DAILY_QUESTIONS) return statusOf(day, row);
 
-  await db.insert(dailyChallenge).values({
-    userId,
-    day,
-    correct: safeCorrect,
-    total: DAILY_QUESTIONS,
-    elapsedMs: Math.max(0, Math.floor(elapsedMs)),
-    points,
-  });
-
-  return { alreadyPlayed: false, points, correct: safeCorrect };
+  const correct = row.correct + (ok ? 1 : 0);
+  const elapsedMs = Math.max(0, Date.now() - row.playedAt.getTime());
+  const last = idx + 1 === DAILY_QUESTIONS;
+  await getDb().update(dailyChallenge)
+    .set({
+      answered: idx + 1, correct,
+      ...(last ? { total: DAILY_QUESTIONS, elapsedMs, points: scoreDaily(correct, elapsedMs) } : {}),
+    })
+    .where(and(eq(dailyChallenge.userId, userId), eq(dailyChallenge.day, day),
+      eq(dailyChallenge.answered, idx), eq(dailyChallenge.total, 0)));
+  return statusOf(day, await dayRow(userId, day));
 }
 
 /* ---------- today's Daily Challenge winners ----------

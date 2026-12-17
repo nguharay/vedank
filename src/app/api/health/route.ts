@@ -23,6 +23,7 @@ const EXPECTED: { table: string; column: string; feature: string }[] = [
   { table: "race_rooms", column: "state", feature: "online math race" },
   { table: "party_rooms", column: "state", feature: "party games (tug, buzzer, boss)" },
   { table: "reminders", column: "slot", feature: "daily reminder notifications" },
+  { table: "daily_challenge", column: "answered", feature: "daily challenge saved answer by answer" },
   { table: "guest_push", column: "endpoint", feature: "notifications for guests" },
 ];
 

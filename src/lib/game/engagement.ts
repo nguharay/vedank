@@ -200,7 +200,7 @@ export async function recordMistake(
    box is not in the way of one the player keeps getting wrong. */
 export async function getMistakes(userId: string, limit = 10): Promise<MistakeRow[]> {
   const db = getDb();
-  return db
+  const rows = await db
     .select({
       prompt: mistakes.prompt,
       topicId: mistakes.topicId,
@@ -225,6 +225,8 @@ export async function getMistakes(userId: string, limit = 10): Promise<MistakeRo
        start of the day for every box above 0, so the day is the real unit. */
     .orderBy(raw`date_trunc('day', ${mistakes.dueAt}) asc, ${mistakes.misses} desc`)
     .limit(limit);
+  /* misses kept from before the Digit Sum lesson wrote 9 as 0 */
+  return rows.map((r) => (r.topicId === "digitsum" && r.answer === 9 ? { ...r, answer: 0 } : r));
 }
 
 /* The badge counts what is due now — a count including future reviews would

@@ -969,7 +969,7 @@ circle.stick-tip.sel-tip{ fill:#2B6FEA; }
 .leaderboard-panel{ display:flex; flex-direction:column; gap:6px; padding:6px 8px 10px; max-height:320px; overflow-y:auto; }
 /* my own misses still to fix (only on my card, never on the public board) */
 .lb-me-misses{ display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; margin:8px 0 2px; padding:8px 11px; border-radius:12px; border:2px dashed color-mix(in srgb, var(--wrong) 55%, transparent);
-  background:color-mix(in srgb, var(--wrong) 9%, var(--surface)); color:var(--wrong-dk); font:inherit; font-size:12.5px; font-weight:800; text-align:left; cursor:pointer; }
+  background:color-mix(in srgb, var(--wrong) 9%, var(--surface)); color:var(--ink); font:inherit; font-size:12.5px; font-weight:800; text-align:left; cursor:pointer; }
 .leaderboard-loading{ text-align:center; font-size:12.5px; color:var(--muted); font-weight:700; padding:16px 0; }
 /* grey placeholder shapes while a list is on its way (league board, challenge winners) */
 .skel{ display:block; height:12px; border-radius:6px; background:linear-gradient(90deg, var(--surface-3) 25%, color-mix(in srgb, var(--surface-3) 45%, var(--surface)) 45%, var(--surface-3) 65%) 0 0 / 220% 100%; animation:skelShine 1.25s linear infinite; }
@@ -4783,6 +4783,12 @@ html[data-nav="right"]::view-transition-new(app-main){ animation:.26s ease-out b
 .dw-cta-text small{ font-size:11.5px; font-weight:700; opacity:.8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dw-cta-go{ font-size:22px; font-weight:900; }
 /* the Daily tab before playing */
+.daily-lobby p.daily-once{ color:var(--ink); }
+.daily-lobby p.daily-err{ color:var(--wrong); margin:12px auto 0; }
+.daily-lobby p.daily-practise, .daily-practise{ margin:16px auto; max-width:320px; padding:10px 13px; border-radius:14px; font-size:13px; font-weight:800; line-height:1.5; color:var(--ink);
+  background:color-mix(in srgb, var(--sun1, #ffb800) 16%, var(--surface)); border:2px dashed color-mix(in srgb, var(--sun1, #ffb800) 60%, transparent); }
+/* open a game's how-to-play demo again */
+.how-again{ display:block; margin:-4px auto 12px; padding:6px 14px; border-radius:999px; border:2px solid var(--line, currentColor); background:var(--surface); color:var(--ink); font:inherit; font-size:12.5px; font-weight:800; cursor:pointer; }
 .daily-lobby{ text-align:center; padding:18px 8px 20px; }
 .daily-lobby-icon{ font-size:52px; line-height:1; }
 .daily-lobby h1{ font-size:22px; margin:8px 0 6px; }
