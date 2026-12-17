@@ -93,11 +93,14 @@ import { buildMatchRound, isPair, matchScore,
   type MatchTile } from "@/lib/game/minigames";
 import type { DailyStatus, DailyWinners } from "@/lib/game/league";
 import { LeagueCrown } from "./LeagueCrown";
+import { useTree } from "./useTree";
+import { TREE_DROPS, type TreeState } from "@/lib/game/tree";
 import { useConfetti } from "./useConfetti";
 import { useSound } from "./useSound";
 import dynamic from "next/dynamic";
 /* The action games are loaded only when one is opened, so the home screen
    does not download them up front. */
+const MyTree = dynamic(() => import("./MyTree").then((m) => m.MyTree), { ssr: false });
 const RunnerGame = dynamic(() => import("./views/RunGames").then((m) => m.RunnerGame), { ssr: false });
 const RaceGame = dynamic(() => import("./views/RunGames").then((m) => m.RaceGame), { ssr: false });
 const SushiShop = dynamic(() => import("./views/ShopGames").then((m) => m.SushiShop), { ssr: false });
@@ -195,6 +198,8 @@ export function GameApp({
   initialLang,
   initialBonusGems,
   dailyChestReward,
+  initialTree,
+  treeId,
   user,
   isAdmin = false,
   guest = false,
@@ -206,6 +211,9 @@ export function GameApp({
   initialLang?: "en" | "ja";
   initialBonusGems?: number;
   dailyChestReward?: number | null;
+  /* the account's tree, and whose it is (keeps players on one device apart) */
+  initialTree?: TreeState | null;
+  treeId?: string;
   user: { name: string | null; email: string | null };
   /* Class-enquiry links show only once the owner's sheet (SHEET_WEBHOOK_URL) is configured, so a form never fails in front of a parent. */
   classesEnabled?: boolean;
@@ -397,6 +405,7 @@ export function GameApp({
     setDailyDone({ points: st.points, correct: st.correct });
     dailyWinnersAction(myTimeZone()).then(setDailyWinners).catch(() => {});
     if (st.correct >= 6) confetti.burstCenter();
+    waterMyTree();
   }
   async function startDaily() {
     if (dailyStatus?.played || dailyBusy) return;
@@ -482,6 +491,16 @@ export function GameApp({
   const puzzleSvgRef = useRef<SVGSVGElement | null>(null);
   const typeInputRef = useRef<HTMLInputElement | null>(null);
 
+  /* 🌳 my tree: a cleared stage, a finished Daily Challenge or a finished
+     round of misses is one drop of water */
+  const { tree, droop: treeThirsty, water, reveal: revealTree, openGift: openTreeGift } = useTree(guest ? null : treeId ?? null, initialTree ?? null);
+  const [treeOpen, setTreeOpen] = useState(false);
+  function waterMyTree(toast = true) {
+    const full = !!tree && tree.drops >= TREE_DROPS;
+    const s = water();
+    if (!toast || full) return;
+    setTimeout(() => spawnToast(lang === "ja" ? `💧 木に水をあげたよ！ ${s.drops}/${TREE_DROPS}` : `💧 You watered your tree! ${s.drops}/${TREE_DROPS}`, null), 1200);
+  }
   function spawnToast(text: string, fromEl: HTMLElement | null) {
     const r = fromEl?.getBoundingClientRect();
     const x = r ? r.left + r.width / 2 : window.innerWidth / 2;
@@ -958,6 +977,7 @@ export function GameApp({
       if (next >= reviewQueue.length) {
         confetti.burstCenter(90, 0.45);
         sayLine("reviewDone");
+        waterMyTree();
         goHome();
         return;
       }
@@ -1635,6 +1655,7 @@ export function GameApp({
 
     const wasBoss = n === STAGE_COUNT;
     if (result.passed) {
+      waterMyTree(false);   /* the result card says so */
       if (wasBoss) sayLine("bossDown");
       else if (correct === QUESTIONS_PER_STAGE) sayLine("stagePerfect");
       else sayLine("stagePass");
@@ -3640,6 +3661,19 @@ export function GameApp({
       {invite && <InviteSheet lang={lang} extra={invite.extra} onClose={() => setInvite(null)} />}
       <RewardsLayer lang={lang} onPlay={launchGame} />
       {tourOpen && view === "home" && <Tour lang={lang} guest={guest} onDone={() => setTourOpen(false)} />}
+      {treeOpen && tree && (
+        <MyTree tree={tree} droop={treeThirsty} ja={lang === "ja"} reviewCount={reviewCount}
+          onReveal={() => { revealTree(); sound.levelUp(); haptic([15, 40, 15]); }}
+          onGift={() => { openTreeGift(); sound.levelUp(); confetti.burstCenter(70, 0.45); }}
+          onClose={() => setTreeOpen(false)}
+          onLesson={() => {
+            setTreeOpen(false);
+            const tp = TOPICS.find((x) => topicProgressOf(progress, x.id).cleared < STAGE_COUNT) ?? TOPICS[0];
+            continueStage(tp.id, Math.min(topicProgressOf(progress, tp.id).cleared + 1, STAGE_COUNT));
+          }}
+          onDaily={() => { setTreeOpen(false); openDailyTab(); }}
+          onReview={() => { setTreeOpen(false); void startReview(); }} />
+      )}
       {gameDemo && (
         <GameDemo id={gameDemo.id} lang={lang} onClose={() => setGameDemo(null)}
           onStart={() => { const { id, go, replay } = gameDemo; setGameDemo(null); if (replay) return; setAutoStartFor(id); track("game_open", { game: id, after_demo: true }); nudgeBest(id); go(); }} />
@@ -4296,6 +4330,9 @@ export function GameApp({
             guestTopicLimit={guest ? GUEST_TOPICS : Infinity}
             progress={progress}
             li={li}
+            tree={tree}
+            treeThirsty={treeThirsty}
+            onOpenTree={() => setTreeOpen(true)}
             dailyStreak={dailyStreak}
             dailyWinners={guest ? null : dailyWinners}
             onOpenDaily={guest ? undefined : openDailyTab}
@@ -5368,6 +5405,9 @@ export function GameApp({
               </button>
             ) : (
               <div className={`result-gems${stageResult.isBoss && stageResult.passed && chestOpen ? " loot-open" : ""}`}><RollUp to={stageResult.gemsGained} prefix="+" /> 💎</div>
+            )}
+            {stageResult.passed && tree && tree.drops > 0 && (
+              <div className="result-tree">💧 {lang === "ja" ? `きみの木に水をあげたよ ${tree.drops}/${TREE_DROPS}` : `You watered your tree ${tree.drops}/${TREE_DROPS}`}</div>
             )}
 
 
