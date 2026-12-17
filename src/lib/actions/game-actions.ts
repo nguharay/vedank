@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth";
 import { submitStageResult, importGuestProgress, submitPuzzleSolved, getLeaderboard } from "@/lib/game/progress";
+import { saveTree } from "@/lib/game/treeStore";
 import { getDailyStatus, startDaily, answerDaily, getDailyWinners } from "@/lib/game/league";
 import {
   getInventory, getWallet,
@@ -59,6 +60,10 @@ export async function solvePuzzleAction(puzzleId: string, moves: number) {
 /* tz: the phone's time zone; the challenge day starts at 9:00 there
    (Japan when an older app sends none) */
 const zone = (tz: unknown) => (typeof tz === "string" && tz && tz.length < 64 ? tz : "Asia/Tokyo");
+
+export async function saveTreeAction(state: unknown) {
+  return saveTree(await requireUserId(), state);
+}
 
 export async function dailyStatusAction(tz?: string) {
   const userId = await requireUserId();

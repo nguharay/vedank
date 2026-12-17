@@ -381,3 +381,10 @@ export const guestPush = pgTable("guest_push", {
   lastActiveDay: date("last_active_day"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+/* My tree, one per account (the state is described in lib/game/tree.ts) */
+export const trees = pgTable("trees", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  state: jsonb("state").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});

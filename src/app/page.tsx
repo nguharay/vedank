@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { loadProgress, touchDailyStreak } from "@/lib/game/progress";
+import { loadTree } from "@/lib/game/treeStore";
 import { GameApp } from "@/components/game/GameApp";
 import { GuestGame } from "./try/GuestGame";
 import { isAdminEmail } from "@/lib/admin";
@@ -15,11 +16,13 @@ export default async function HomePage() {
   const overrides = await loadOverrides();
   const classesOn = classesEnabled();
   if (!userId) return <GuestGame overrides={overrides} classesEnabled={classesOn} />;
-  const [progress, daily] = await Promise.all([loadProgress(userId), touchDailyStreak(userId)]);
+  const [progress, daily, tree] = await Promise.all([loadProgress(userId), touchDailyStreak(userId), loadTree(userId)]);
 
   return (
     <GameApp
       initialProgress={progress}
+      initialTree={tree}
+      treeId={userId}
       dailyStreak={daily.dailyStreak}
       initialLang={daily.preferredLang}
       initialBonusGems={daily.bonusGems}

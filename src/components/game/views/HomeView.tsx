@@ -1,5 +1,7 @@
 "use client";
 
+import { TreeCard } from "../MyTree";
+import type { TreeState } from "@/lib/game/tree";
 import { PATH_POS, fmtDue, msUntilUTCMidnight } from "../util";
 import { Mascot } from "../Mascot";
 import type { DailyWinners } from "@/lib/game/league";
@@ -30,6 +32,9 @@ export function HomeView({
   onContinue,
   onShare,
   reviewCount,
+  tree,
+  treeThirsty,
+  onOpenTree,
   reviewStats,
   onOpenShop,
   guest = false,
@@ -60,6 +65,9 @@ export function HomeView({
   onContinue: (topicId: string, stageN: number) => void;
   onShare: (f: ShareFocus) => void;
   reviewCount: number;
+  tree: TreeState | null;
+  treeThirsty: boolean;
+  onOpenTree: () => void;
   reviewStats: ReviewStats | null;
   onOpenShop: () => void;
   guest?: boolean;
@@ -167,6 +175,7 @@ export function HomeView({
       {/* a slim level strip in place of the old banner: tap it to share */}
       {/* the challenge winners link and the level share one swipeable row */}
       <div className="home-rail home-rail-top">
+      {tree && <TreeCard tree={tree} droop={treeThirsty} ja={lang === "ja"} onOpen={onOpenTree} />}
       {/* one line that opens the Daily tab, where the full winners list is */}
       {onOpenDaily && (
         <button className="dw-cta" onClick={onOpenDaily}>

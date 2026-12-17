@@ -5099,3 +5099,52 @@ header .header-home + .header-title{ margin-left:-10px; }
   animation:snowOver linear infinite; }
 @keyframes snowOver{ 0%{ transform:translate(0,0) rotate(0deg); } 50%{ transform:translate(var(--sway),55vh) rotate(160deg); } 100%{ transform:translate(0,108vh) rotate(320deg); } }
 @media (prefers-reduced-motion: reduce){ .snow-over{ display:none; } }
+
+/* ---- 🌳 My tree: the card on Home, and the tree itself ---- */
+.tree-card{ display:flex; align-items:center; gap:11px; padding:0 12px 0 0; min-height:84px; overflow:hidden; border-radius:16px; border:3px solid #1c1838; background:linear-gradient(120deg,#d9f7c4,#a8e6a1); color:#16321f; box-shadow:0 4px 0 #1c1838; font:inherit; text-align:left; cursor:pointer; }
+.tree-card:active{ transform:translateY(3px); box-shadow:none; }
+.tree-card.glow{ background:linear-gradient(120deg,#fff1b0,#ffc95c); animation:tree-glow 1.8s ease-in-out infinite; }
+@keyframes tree-glow{ 50%{ box-shadow:0 4px 0 #1c1838, 0 0 0 5px rgba(255,200,60,.45); } }
+.tree-card-art{ flex:0 0 80px; align-self:stretch; border-right:3px solid #1c1838; position:relative; overflow:hidden; }
+.tree-card-art .tree-art{ position:absolute; inset:0; width:100%; height:100%; }
+.tree-card-text{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; padding:8px 0; }
+.tree-card-text b{ font-size:14.5px; font-weight:900; line-height:1.25; }
+.tree-card-text small{ font-size:11.5px; font-weight:700; line-height:1.35; opacity:.85; }
+.result-tree{ margin:2px 0 10px; text-align:center; font-size:13px; font-weight:800; color:var(--ink-dim); }
+.tree-drops{ display:inline-flex; gap:2px; }
+.tree-drops i{ font-style:normal; font-size:14px; line-height:1.2; filter:grayscale(1); opacity:.35; }
+.tree-drops i.on{ filter:none; opacity:1; }
+.tree-wrap{ position:fixed; inset:0; z-index:84; display:grid; place-items:center; padding:12px; background:rgba(14,12,32,.66); backdrop-filter:blur(3px); animation:dm-fade .25s both; }
+.tree-box{ width:min(400px,100%); max-height:calc(100dvh - 24px); display:flex; flex-direction:column; overflow:hidden auto; border-radius:26px; border:3px solid #1d1b33; background:#fffaf0; color:#1d1b33; box-shadow:0 8px 0 #1d1b33; }
+.tree-scene{ position:relative; flex:0 0 auto; height:min(430px,56dvh); overflow:hidden; border-bottom:3px solid #1d1b33; }
+.tree-scene .tree-art{ width:100%; height:100%; display:block; }
+.tree-head{ position:absolute; left:12px; right:12px; top:10px; display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; }
+.tree-title{ display:flex; flex-direction:column; padding:5px 13px 6px; border-radius:14px; background:rgba(255,250,240,.92); border:2.5px solid #1d1b33; }
+.tree-title b{ font-size:15px; font-weight:900; } .tree-title small{ font-size:11.5px; font-weight:800; opacity:.75; }
+.tree-x{ pointer-events:auto; width:38px; height:38px; border-radius:50%; border:2.5px solid #1d1b33; background:#fff; color:#1d1b33; font:inherit; font-weight:900; font-size:21px; line-height:1; cursor:pointer; }
+.tree-say{ margin:0; min-height:2.9em; display:grid; place-items:center; font-size:14.5px; font-weight:800; line-height:1.45; text-align:center; animation:tree-pop .4s cubic-bezier(.3,1.5,.6,1) both; }
+.tree-mist{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border:0; font:inherit; color:#1d1b33; cursor:pointer; background:radial-gradient(circle at 50% 45%,rgba(255,246,220,.97) 0 30%,rgba(255,236,200,.82) 70%,rgba(255,226,180,.7)); backdrop-filter:blur(7px); }
+.tree-mist .tree-mist-sun{ font-size:64px; line-height:1.1; animation:tree-bob 2s ease-in-out infinite; }
+.tree-mist b{ font-size:25px; font-weight:900; } .tree-mist span{ font-size:14.5px; font-weight:800; }
+.tree-mist em{ margin-top:12px; padding:11px 24px; border-radius:999px; border:3px solid #1d1b33; background:#ffc93d; box-shadow:0 4px 0 #1d1b33; font-style:normal; font-size:15px; font-weight:900; }
+.tree-gift{ position:absolute; left:18px; top:76px; width:60px; height:60px; border:0; background:none; font:inherit; font-size:46px; line-height:1; cursor:pointer; animation:tree-bob 1.1s ease-in-out infinite; }
+.tree-body{ padding:8px 14px 14px; display:flex; flex-direction:column; gap:9px; }
+.tree-water{ display:flex; align-items:center; gap:10px; font-size:12.5px; font-weight:800; line-height:1.4; } .tree-water .tree-drops i{ font-size:23px; }
+.tree-do{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.tree-do button{ display:flex; flex-direction:column; align-items:center; gap:1px; padding:8px 4px; border-radius:15px; border:2.5px solid #1d1b33; background:#fff; color:#1d1b33; box-shadow:0 3px 0 #1d1b33; font:inherit; font-size:13px; font-weight:900; cursor:pointer; }
+.tree-do button:active{ transform:translateY(2px); box-shadow:none; } .tree-do button:disabled{ opacity:.5; box-shadow:none; cursor:default; }
+.tree-do i{ font-style:normal; font-size:22px; line-height:1.2; } .tree-do small{ font-size:10.5px; font-weight:800; color:#2a6fb5; }
+.tree-found{ display:grid; grid-template-columns:repeat(10,1fr); gap:4px; }
+.tree-found span{ font-family:"VedAnk Emoji",sans-serif; aspect-ratio:1; display:grid; place-items:center; border-radius:8px; background:#ece5d6; color:#a89c84; font-size:12px; font-weight:900; } .tree-found span.on{ background:#dff5cf; font-size:17px; } .tree-found span.next{ outline:2px dashed #e39a1c; outline-offset:-2px; color:#b87400; }
+.tr-e{ text-anchor:middle; font-family:"VedAnk Emoji",sans-serif; }
+.tree-art text, .tree-art .tr-sway, .tree-art .tr-crown{ transform-box:fill-box; transform-origin:50% 60%; }
+.tr-sway{ animation:tr-sway 6s ease-in-out infinite; transform-origin:50% 100% !important; }
+.tree-art.droop .tr-crown{ transform:translateY(9px) scaleY(.93); }
+.tr-new{ animation:tree-pop .9s .15s cubic-bezier(.3,1.7,.5,1) both; } g.tr-new, circle.tr-new{ transform-box:fill-box; transform-origin:50% 60%; }
+.tr-a-sway{ animation:tr-tilt 3s ease-in-out infinite; transform-origin:50% 0 !important; } .tr-a-hop{ animation:tr-hop 2.6s ease-in-out infinite; } .tr-a-fly{ animation:tr-flit 5s ease-in-out infinite; } .tr-a-wobble{ animation:tr-tilt .5s ease-in-out infinite; }
+.tr-star, .tr-fly{ animation:tr-twinkle 2.4s ease-in-out infinite; } .tr-cloud{ animation:tr-cloud 16s ease-in-out infinite alternate; }
+@keyframes tree-pop{ from{ transform:scale(0); opacity:0; } } @keyframes tree-bob{ 50%{ transform:translateY(-7px) rotate(4deg); } }
+@keyframes tr-sway{ 50%{ transform:rotate(1.1deg); } } @keyframes tr-tilt{ 0%,100%{ transform:rotate(-7deg); } 50%{ transform:rotate(7deg); } }
+@keyframes tr-hop{ 0%,70%,100%{ transform:none; } 80%{ transform:translateY(-6px); } } @keyframes tr-flit{ 25%{ transform:translate(14px,-12px); } 50%{ transform:translate(26px,4px); } 75%{ transform:translate(8px,10px); } }
+@keyframes tr-twinkle{ 50%{ opacity:.2; } } @keyframes tr-cloud{ to{ transform:translateX(46px); } }
+@media (prefers-reduced-motion:reduce){ .tree-card.glow, .tree-art *, .tree-mist-sun, .tree-gift{ animation:none !important; } }
