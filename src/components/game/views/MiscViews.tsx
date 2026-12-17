@@ -24,6 +24,8 @@ export function DailyView({
   winnersLoading,
   lang,
   onStart,
+  busy,
+  error,
   onPick,
   onHome,
 }: {
@@ -35,10 +37,17 @@ export function DailyView({
   winners?: DailyWinners | null;
   winnersLoading?: boolean;
   onStart?: () => void;
+  busy?: boolean;
+  error?: boolean;
   lang: Lang;
   onPick: (v: number) => void;
   onHome: () => void;
 }) {
+  const practise = (
+    <p className="daily-practise">💡 {lang === "ja"
+      ? "インド式計算のレッスンで練習すると、毎日のチャレンジでもっといい結果が出せるよ！"
+      : "Practise the Vedic Maths lessons and you will do even better in the Daily Challenge!"}</p>
+  );
   if (done || status?.played) {
     const correct = done?.correct ?? status?.correct ?? 0;
     const points = done?.points ?? status?.points ?? 0;
@@ -54,6 +63,7 @@ export function DailyView({
               ? "同じ問題を世界中のみんなが解いています。次の問題は朝9時に出るよ！"
               : "Everyone in the world got these same questions today. New ones arrive at 9:00 am!"}
           </p>
+          {practise}
           <DailyWinnersCard data={winners ?? null} loading={winnersLoading} ja={lang === "ja"} />
           <button className="btn btn-primary" onClick={onHome}>
             {lang === "ja" ? "ホームへ" : "Back home"}
@@ -67,6 +77,7 @@ export function DailyView({
   /* the Daily tab before today's challenge is played: what it is, a Start
      button, and today's winners */
   if (!q) {
+    const resume = !!status?.startedAt;
     return (
       <section className="view active">
         <div className="daily-lobby">
@@ -75,7 +86,20 @@ export function DailyView({
           <p>{lang === "ja"
             ? `${DAILY_QUESTIONS}問、1日1回だけ（毎朝9時に新しくなるよ）。ぜんぶ正解で勝者にのるよ。`
             : `${DAILY_QUESTIONS} questions, one try a day, new every day at 9:00 am. Get them all right to join the winners.`}</p>
-          <button className="btn btn-primary" onClick={onStart}>{lang === "ja" ? "スタート ▶" : "Start ▶"}</button>
+          <p className="daily-once">{resume
+            ? (lang === "ja"
+              ? `今日のチャレンジのとちゅうだよ（${status!.answered} / ${DAILY_QUESTIONS}問）。時間は進んでいるよ！`
+              : `You are part way through (${status!.answered} of ${DAILY_QUESTIONS} answered). The clock is still running!`)
+            : (lang === "ja"
+              ? "スタートしたら、やり直しはできないよ。答えは1問ずつ保存されるよ。"
+              : "Once you start, you cannot start over. Every answer is saved.")}</p>
+          <button className="btn btn-primary" onClick={onStart} disabled={busy}>{resume
+            ? (lang === "ja" ? "つづきから ▶" : "Continue ▶")
+            : (lang === "ja" ? "スタート ▶" : "Start ▶")}</button>
+          {error && <p className="daily-err" role="alert">{lang === "ja"
+            ? "つながらなかったよ。ネットを確認して、もう一度おしてね。"
+            : "Could not connect. Check your internet and tap again."}</p>}
+          {practise}
         </div>
         <DailyWinnersCard data={winners ?? null} loading={winnersLoading} ja={lang === "ja"} />
       </section>

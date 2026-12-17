@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { submitStageResult, importGuestProgress, submitPuzzleSolved, getLeaderboard } from "@/lib/game/progress";
-import { getDailyStatus, submitDaily, getDailyWinners } from "@/lib/game/league";
+import { getDailyStatus, startDaily, answerDaily, getDailyWinners } from "@/lib/game/league";
 import {
   getInventory, getWallet,
   buyItem, consumeItem, recordMistake, getMistakes, countMistakes, fixMistake, reviewStats,
@@ -65,9 +65,14 @@ export async function dailyStatusAction(tz?: string) {
   return getDailyStatus(userId, zone(tz));
 }
 
-export async function submitDailyAction(correct: number, elapsedMs: number, tz?: string) {
+export async function startDailyAction(tz?: string) {
   const userId = await requireUserId();
-  return submitDaily(userId, correct, elapsedMs, zone(tz));
+  return startDaily(userId, zone(tz));
+}
+
+export async function answerDailyAction(day: string, idx: number, ok: boolean, tz?: string) {
+  const userId = await requireUserId();
+  return answerDaily(userId, String(day), Math.floor(Number(idx)), ok === true, zone(tz));
 }
 
 export async function dailyWinnersAction(tz?: string) {

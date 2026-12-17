@@ -6,7 +6,7 @@ import { getAdminSession } from "@/lib/admin";
 import { COUNTRIES } from "@/lib/countries";
 import { rankFor } from "@/lib/game/topics";
 import { saveReminder, deleteReminder, sendTest, sendNow, type ReminderInput } from "@/lib/game/reminders";
-import { eq } from "drizzle-orm";
+import { eq, gt } from "drizzle-orm";
 
 export type SignupRow = {
   id: string;
@@ -72,7 +72,7 @@ export async function listSignups(): Promise<
       .from(users),
     db.select().from(topicProgress),
     db.select().from(arenaProgress),
-    db.select({ userId: dailyChallenge.userId }).from(dailyChallenge),
+    db.select({ userId: dailyChallenge.userId }).from(dailyChallenge).where(gt(dailyChallenge.total, 0)),
   ]);
 
   const cleared = new Map<string, number>();

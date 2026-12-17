@@ -8,7 +8,7 @@ import {
 } from "../src/lib/game/matchstick";
 
 function digitSumFn(n: number) {
-  return n === 0 ? 0 : 1 + ((n - 1) % 9);
+  return n % 9;   /* the lesson writes 9 as 0 */
 }
 
 let trials = 0;

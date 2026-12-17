@@ -79,10 +79,9 @@ export function matchScore(pairs: number, seconds: number, mistakes: number): nu
 }
 
 
-/* Digit sum, repeated until one digit: 4,383 → 18 → 9. */
 /* The Digit Sum worked the book's way: add two at a time and fold any two-digit
    result back to one digit straight away (4+8 = 12 → 1+2 = 3, then 3+7 = 10 →
-   1+0 = 1). A 9 counts as 0, so it is skipped. A final 9 reads "9 (0)". */
+   1+0 = 1). A 9 counts as 0, so it is skipped, and a final 9 is written 0. */
 export function digitSumSteps(n: number, ja: boolean): string {
   const ds = String(Math.abs(n)).split("").map(Number);
   const nines = ds.filter((d) => d === 9).length;
@@ -101,16 +100,15 @@ export function digitSumSteps(n: number, ja: boolean): string {
     parts.push((s > 9 ? (short ? `${r}+${d}=${s}→${f}` : `${r}+${d} = ${s} → ${Math.floor(s / 10)}+${s % 10} = ${f}`) : (short ? `${r}+${d}=${s}` : `${r}+${d} = ${s}`)) + (zero ? (short ? "→0" : " → 0") : ""));
     r = zero ? 0 : f;
   });
-  const end = r === 9 || r === 0 ? (ja ? "9（0）" : "9 (0)") : String(r);
+  const end = r === 9 ? "0" : String(r);
   const skip = nines ? (ja ? `9は0なのでとばす。` : `9 counts as 0, skip it. `) : "";
   if (!parts.length) return `${skip}${ja ? "答え" : "Answer"} ${end}`;
-  return `${skip}${parts.join(ja ? "、" : ", ")}${r === 9 ? (ja ? "（9は0と同じ）" : " (9 = 0)") : ""}`;
+  return `${skip}${parts.join(ja ? "、" : ", ")}${r === 9 ? (short ? "→0" : " → 0") : ""}`;
 }
 
+/* The lesson casts out 9s (9 is treated as 0), so the answer is 0 to 8. */
 export function digitSum(n: number): number {
-  let x = Math.abs(n);
-  while (x > 9) x = String(x).split("").reduce((a, c) => a + Number(c), 0);
-  return x;
+  return Math.abs(n) % 9;
 }
 
 /* ---------- Game of the Day ----------
@@ -183,7 +181,7 @@ export const QUICK_GAMES: QuickGame[] = [
       const n = digits ? ri(10 ** (digits - 1), 10 ** digits - 1)
         : ri(streak >= 6 ? 1000 : 100, streak >= 6 ? 99999 : 9999);
       const ds = digitSum(n);
-      const o = numericOptions(ds, 4, (x) => [1,2,3,4,5,6,7,8,9].filter((d) => d !== x));
+      const o = numericOptions(ds, 4, (x) => [0,1,2,3,4,5,6,7,8].filter((d) => d !== x));
       return { prompt: `${fmtN(n)}`, ...o, noteJa: digitSumSteps(n, true), noteEn: digitSumSteps(n, false) };
     },
   },

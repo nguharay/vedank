@@ -822,7 +822,7 @@ export const TOPICS: Topic[] = [
     tipJa: "桁の和は 頭の中で！",
     gen: (diff) => {
       const n = diff === "easy" ? ri(10, 99) : diff === "medium" ? ri(100, 9999) : ri(1000, 999999);
-      const ds = n === 0 ? 0 : 1 + ((n - 1) % 9);
+      const ds = n % 9;   /* 9 is cast out: the lesson writes it as 0 */
       return { prompt: `Digit sum of ${fmt(n)}`, answer: ds };
     },
   },
@@ -1919,9 +1919,10 @@ export function gradCss(g: [string, string]) {
 
 /* ---- distractor generator (shared by all tap-based question modes) ---- */
 export function makeDistractors(correct: number, howMany: number): number[] {
-  /* A digit sum is 1 to 9, so a decoy of 15 or −3 gives the answer away. */
-  if (correct >= 1 && correct <= 9 && howMany <= 8) {
-    const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => d !== correct);
+  /* A digit sum is one digit, so a decoy of 15 or −3 gives the answer away.
+     9 and 0 are the same digit sum, so they are never offered together. */
+  if (correct >= 0 && correct <= 9 && howMany <= 8) {
+    const digits = (correct === 9 ? [1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 3, 4, 5, 6, 7, 8]).filter((d) => d !== correct);
     for (let i = digits.length - 1; i > 0; i--) {
       const j = ri(0, i);
       [digits[i], digits[j]] = [digits[j], digits[i]];
