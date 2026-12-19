@@ -15,6 +15,8 @@ const KINDS = [
   { dark: "#d19a12", leaf: "#f5c542", light: "#ffe58a", flower: "#fff7d6", fruit: "🍐" },
 ];
 const DRY = { dark: "#8a8449", leaf: "#b3a962", light: "#cfc88a" };
+/* where presents go while the tree is still a sprout (scene units) */
+const SPROUT_AT: [number, number][] = [[186, 338], [218, 352], [140, 300], [146, 352], [212, 290], [112, 342], [248, 346], [178, 262], [96, 300], [262, 302]];
 const INK = "#1d1b33";
 export type Sky = "dawn" | "day" | "dusk" | "night";
 export const skyAt = (hour: number): Sky => (hour >= 4 && hour < 9 ? "dawn" : hour >= 9 && hour < 16 ? "day" : hour >= 16 && hour < 19 ? "dusk" : "night");
@@ -97,7 +99,12 @@ export function TreeArt({ shown, sky, droop = false, decor = 0, fresh = false, m
         </g>
       )}
 
-      {age >= 3 && DECOR.slice(0, decor).map((d) => <text key={d.icon} className="tr-e tr-a-sway" x={X(d.at[0])} y={Y(d.at[1])} fontSize={13 + 9 * s}>{d.icon}</text>)}
+      {DECOR.slice(0, decor).map((d, i) => {
+        /* on a grown tree each hangs in its own spot; around a sprout they sit
+           on and beside the little stem, so an early present still shows */
+        const [x, y, size] = age >= 3 ? [X(d.at[0]), Y(d.at[1]), 13 + 9 * s] : [...SPROUT_AT[i % SPROUT_AT.length], 20];
+        return <text key={d.icon} className="tr-e tr-a-sway" x={x} y={y} fontSize={size}>{d.icon}</text>;
+      })}
       {MORNINGS.map((m, i) => {
         const n = i + 1;
         if (!m.at || n > age || (m.until && age >= m.until)) return null;
