@@ -1,4 +1,5 @@
 "use client";
+import { BrandIcon, BRAND_LABEL, SHARE_BRANDS, type Brand } from "@/components/BrandIcon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LangCode, UIDict } from "./i18n";
 import { StreakIcon } from "./StreakIcon";
@@ -184,13 +185,15 @@ export function ShareSheet({
 
   const enc = encodeURIComponent(`${shareText}`);
   const encUrl = encodeURIComponent(shareUrl);
-  /* Instagram has no share link: the text is copied first (see onClick below) */
-  const networks: { id: string; label: string; icon: string; href: string }[] = [
-    { id: "instagram", label: "Instagram", icon: "📸", href: "https://www.instagram.com/" },
-    { id: "line", label: "LINE", icon: "💬", href: `https://social-plugins.line.me/lineit/share?url=${encUrl}&text=${enc}` },
-    { id: "x", label: "X", icon: "𝕏", href: `https://twitter.com/intent/tweet?text=${enc}&url=${encUrl}` },
-    { id: "facebook", label: "Facebook", icon: "🔵", href: `https://www.facebook.com/sharer/sharer.php?u=${encUrl}&quote=${enc}` },
-  ];
+  /* Instagram and TikTok have no share link: the text is copied first (see onClick below) */
+  const HREF: Record<Brand, string> = {
+    line: `https://social-plugins.line.me/lineit/share?url=${encUrl}&text=${enc}`,
+    tiktok: "https://www.tiktok.com/",
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(shareUrl ? `${shareText} ${shareUrl}` : shareText)}`,
+    instagram: "https://www.instagram.com/",
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encUrl}&quote=${enc}`,
+  };
+  const networks = SHARE_BRANDS[lang === "ja" ? "ja" : "en"].map((id) => ({ id, label: BRAND_LABEL[id], href: HREF[id] }));
 
   return (
     <>
@@ -272,9 +275,9 @@ export function ShareSheet({
               rel="noopener noreferrer"
               aria-label={n.label}
               title={n.label}
-              onClick={n.id === "instagram" ? () => { void copy(); } : undefined}
+              onClick={n.id === "instagram" || n.id === "tiktok" ? () => { void copy(); } : undefined}
             >
-              <span aria-hidden="true">{n.icon}</span>
+              <BrandIcon brand={n.id} size={44} />
             </a>
           ))}
         </div>

@@ -1074,10 +1074,11 @@ circle.stick-tip.sel-tip{ fill:#2B6FEA; }
   background:var(--surface-2); color:var(--ink); transition:transform .1s; }
 .share-net:active{ transform:translateY(3px); box-shadow:none; }
 .share-net:focus-visible{ outline:3px solid var(--blue); outline-offset:2px; }
-.share-net-x{ background:#111; color:#fff; }
-.share-net-line{ background:#06C755; color:#fff; }
-.share-net-whatsapp{ background:#25D366; color:#fff; }
-.share-net-facebook{ background:#1877F2; color:#fff; }
+/* the real app icons: no frame or colour of our own around them */
+.share-net{ overflow:hidden; padding:0; border-radius:12px; border:0; box-shadow:0 3px 0 var(--ink-line); background:none; }
+.share-net .brand-icon, .invite-ch-ico.brand .brand-icon, .contact-ic.brand .brand-icon{ display:block; }
+.invite-ch-ico.brand{ border:0; overflow:hidden; border-radius:13px; background:none; }
+.contact-ic.brand{ overflow:hidden; background:none; border-radius:12px; }
 
 /* the level bar on home, and the blitz result score, are share entry points too */
 
