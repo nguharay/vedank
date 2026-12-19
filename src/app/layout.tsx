@@ -59,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* the theme is set before the first paint, so the page never flashes
             bright at night: the saved choice, or by the clock (dark 18:00 to
             6:00). useTheme.ts keeps it in step afterwards. */}
-        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("sutraSprint.theme");if(t!=="light"&&t!=="dark"){var h=new Date().getHours();t=h>=18||h<6?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("sutraSprint.theme2");if(t!=="light"&&t!=="dark"){var h=new Date().getHours();t=h>=18||h<6?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}` }} />
         <meta name="google" content="notranslate" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

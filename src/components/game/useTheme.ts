@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const STORE_KEY = "sutraSprint.theme";
+/* A new key on 19 Dec 2026: everyone starts on Auto once, whatever they had
+   picked before; a choice made from now on is kept. */
+const STORE_KEY = "sutraSprint.theme2";
+const OLD_KEY = "sutraSprint.theme";
 /* "system" is the Auto choice. It follows the clock on the phone: bright in
    the day, dark from the evening (18:00) until morning (6:00). */
 export type ThemeChoice = "system" | "light" | "dark";
@@ -23,6 +26,7 @@ export function useTheme() {
   useEffect(() => {
     let saved: ThemeChoice = "system";
     try {
+      localStorage.removeItem(OLD_KEY);
       const s = localStorage.getItem(STORE_KEY);
       if (s === "light" || s === "dark") saved = s;
     } catch {}
