@@ -45,7 +45,7 @@ export function DailyView({
 }) {
   const practise = (
     <p className="daily-practise">💡 {lang === "ja"
-      ? "インド式計算のレッスンで練習すると、毎日のチャレンジでもっといい結果が出せるよ！"
+      ? "インド式数学のレッスンで練習すると、毎日のチャレンジでもっといい結果が出せるよ！"
       : "Practise the Vedic Maths lessons and you will do even better in the Daily Challenge!"}</p>
   );
   if (done || status?.played) {
