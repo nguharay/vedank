@@ -38,7 +38,7 @@ export const SOLO_ME = "me";
 
 /* each game's own three modes (easy to hard), named for that game. Playing
    alone, the mode sets how quick the computer is; in Vault Crackers, where
-   there is no computer, it sets how fast the next clue arrives. */
+   there is no computer, it sets how long the clock runs. */
 type Mode = [icon: string, en: string, ja: string];
 export const SOLO_MODES: Record<PartyGame, [Mode, Mode, Mode]> = {
   target:   [["🎯", "Practice", "れんしゅう"], ["🏹", "Match", "しょうぶ"], ["👑", "Champion", "めいじん"]],
@@ -48,25 +48,24 @@ export const SOLO_MODES: Record<PartyGame, [Mode, Mode, Mode]> = {
   tower:    [["🛖", "Hut", "こや"], ["🏯", "Castle", "おしろ"], ["🏙️", "Skyscraper", "まてんろう"]],
   tug:      [["🐣", "Chick", "ひよこ"], ["🐻", "Bear", "くま"], ["🦍", "Gorilla", "ゴリラ"]],
   buzz:     [["🐢", "Slow", "ゆっくり"], ["🔔", "Quick", "すばやい"], ["⚡", "Lightning", "いなずま"]],
-  bingo:    [["🍀", "1 rival", "ライバル1人"], ["🎲", "2 rivals", "ライバル2人"], ["🏆", "3 rivals", "ライバル3人"]],
+  bingo:    [["🍀", "Easy", "かんたん"], ["🎲", "Normal", "ふつう"], ["🏆", "Hard", "むずかしい"]],
   space:    [["🛸", "Cadet", "みならい"], ["🚀", "Pilot", "パイロット"], ["🌌", "Ace", "エース"]],
   river:    [["🐣", "Tadpole", "おたまじゃくし"], ["🐸", "Frog", "かえる"], ["🐊", "Croc", "ワニ"]],
 };
 /* where each game starts until the player picks: the middle mode, but
    Vault Crackers on its first (Rookie) */
 export const soloDefault = (g: PartyGame): SoloLevel => (g === "vault" ? 0 : 1);
-/* Vault Crackers alone: a new clue every 6, 8 or 10 seconds */
-const VAULT_DRIP = [6_000, 8_000, 10_000];
+/* Vault Crackers alone: every clue is out from the start; the mode sets the
+   clock, half as long again for a Rookie and a little over half for a Master */
+const VAULT_TIME = [1.5, 1, 0.6];
 
 /* ms per answer for a CPU tug team, and how soon a CPU buzzes in */
 const TUG_PACE = [4300, 3200, 2400];
 const BUZZ_BASE = [7000, 5000, 3600];
 /* how long a CPU takes to spot a called number on its bingo card */
 const BINGO_REACT = [3600, 2700, 1900];
-/* bingo: how many CPU players at each strength, and how often (1 in N) a CPU
-   never notices a called number — easy is one sleepy opponent, strong is
-   three sharp ones */
-const BINGO_CPUS = [1, 2, 3];
+/* bingo: how often (1 in N) the computer never notices a called number:
+   easy is sleepy, strong is sharp */
 const BINGO_MISS = [3, 5, 9];
 /* ms per answer for a CPU racer (each a little different) */
 const RACE_PACE = [5200, 3900, 2900];
@@ -106,11 +105,13 @@ export function soloStart(game: PartyGame, ja: boolean, myName: string, round: n
   const p = (name: string, team: 0 | 1, i: number): PartyPlayer => ({ name, joinedAt: i, slot: 1000 + i * 37, team, done: 0 });
   const players: Record<string, PartyPlayer> = { [SOLO_ME]: p(myName, 0, 0) };
   /* Vault Crackers alone is just me and the clues */
-  const cpus = game === "vault" ? 0 : game === "tug" ? 1 : game === "bingo" ? BINGO_CPUS[level] : 3;
+  /* one computer rival, so it is a clear you-against-it race; the team turf
+     game needs three to make two teams, and Vault Crackers needs none */
+  const cpus = game === "vault" ? 0 : game === "turfteam" ? 3 : 1;
   for (let i = 0; i < cpus; i++) players[`cpu:${i}`] = p(CPU_NAMES[i][ja ? 1 : 0], 1, i + 1);
   /* the team turf game: me and the first CPU in red against the other two */
   if (game === "turfteam") players["cpu:0"].team = 0;
-  return { game, seed, startAt, round, players, q: 0, qAt: startAt, wins: [], waves: {}, ...(game === "vault" ? { drip: VAULT_DRIP[level] } : {}) };
+  return { game, seed, startAt, round, players, q: 0, qAt: startAt, wins: [], waves: {}, ...(game === "vault" ? { vtime: VAULT_TIME[level] } : {}) };
 }
 
 /* my answer: the same checks the server makes */
@@ -370,7 +371,7 @@ export function soloTarget(st: PartyState, now: number, round: number, steps: TS
 /* Vault Crackers: my guess for the vault on now (the same checks the server makes) */
 export function soloVault(st: PartyState, now: number, round: number, guess: number): PartyState {
   if (st.game !== "vault" || st.startAt === null || partyStatus(st, now) !== "playing") return st;
-  const info = vaultInfo(st.seed, st.startAt, st.wins, now);
+  const info = vaultInfo(st.seed, st.startAt, st.wins, now, st.vtime ?? 1);
   if (info.phase !== "play" || info.r !== round || !Number.isInteger(guess) || guess < 0 || guess > 99_999) return st;
   if (st.wins.filter((w) => w?.startsWith(`g|${round}|${SOLO_ME}|`)).length >= VAULT_MAX_GUESSES) return st;
   return { ...st, wins: [...st.wins, vaultMoveStr("g", round, SOLO_ME, now, guess)] };

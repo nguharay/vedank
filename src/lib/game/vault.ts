@@ -27,14 +27,6 @@ export const VAULT_BASE = 30;
 export const VAULT_MAX_GUESSES = 15;      /* per player per vault */
 export const VAULT_DRIP_MS = 8_000;
 export const VAULT_DRIP_START = 2;
-/* playing together: a clue nobody has shared opens for the whole team after
-   VAULT_TEAM_OPEN_MS, then one more every VAULT_TEAM_EVERY_MS. A friend who
-   wandered off (or never pressed Share) can no longer leave the vault
-   unsolvable, which is what made a right-looking code come back wrong. */
-export const VAULT_TEAM_OPEN_MS = 30_000;
-export const VAULT_TEAM_EVERY_MS = 12_000;
-export const vaultTeamOpen = (clues: number, start: number, now: number) =>
-  now < start + VAULT_TEAM_OPEN_MS ? 0 : Math.min(clues, 1 + Math.floor((now - start - VAULT_TEAM_OPEN_MS) / VAULT_TEAM_EVERY_MS));
 
 /* the secret's range, vault by vault */
 const RANGES: [number, number][] = [[10, 99], [100, 999], [100, 999], [1000, 9999], [1000, 9999]];
@@ -209,13 +201,15 @@ export type VaultInfo = {
   rounds: VaultRound[]; total: number;
 };
 
-export function vaultInfo(seed: number, startAt: number, wins: (string | null)[], now: number): VaultInfo {
+/* `time` stretches each vault's clock: playing alone the mode picks it
+   (more time for a Rookie); a room with friends is always 1 */
+export function vaultInfo(seed: number, startAt: number, wins: (string | null)[], now: number, time = 1): VaultInfo {
   const moves = vaultMoves(wins).sort((a, b) => a.t - b.t);
   const rounds: VaultRound[] = [];
   let total = 0, start = startAt;
   for (let r = 0; r < VAULT_ROUNDS; r++) {
     const secret = vaultPuzzle(seed, r).secret;
-    let deadline = start + VAULT_MS[r];
+    let deadline = start + Math.round(VAULT_MS[r] * time);
     const wrong: VMove[] = [];
     let crack: VMove | null = null;
     for (const m of moves) {
@@ -227,7 +221,8 @@ export function vaultInfo(seed: number, startAt: number, wins: (string | null)[]
     }
     const endsAt = crack ? crack.t : deadline;
     const shared = moves.filter((m) => m.kind === "s" && m.r === r && m.t >= start && m.t <= endsAt);
-    const pts = crack ? VAULT_BASE + Math.max(0, Math.ceil((deadline - crack.t) / 1000)) : 0;
+    /* time to spare counts the same in every mode: a longer clock is not more points */
+    const pts = crack ? VAULT_BASE + Math.max(0, Math.ceil((deadline - crack.t) / 1000 / time)) : 0;
     total += pts;
     rounds.push({ cracked: !!crack, by: crack?.id ?? null, at: endsAt, pts, wrong, shared });
     const nextAt = endsAt + VAULT_REVEAL_MS;

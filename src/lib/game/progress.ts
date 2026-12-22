@@ -3,6 +3,7 @@ import { leagueAt, leagueCutoff } from "./rankLeague";
 import { getDb } from "@/db";
 import { stageOutcome } from "./state";
 import { topicProgress, arenaProgress, users, inventory, mistakes } from "@/db/schema";
+import { reviewable } from "./reviewable";
 import { TOPICS, QUESTIONS_PER_STAGE, STAGE_COUNT, GUEST_TOPICS } from "./topics";
 import { PUZZLES } from "./matchstick";
 import type { ProgressState, TopicProgressRow } from "./state";
@@ -284,9 +285,11 @@ export async function getLeaderboard(
   const [userRows, tRows, missRows] = await Promise.all([
     db.select({ id: users.id, name: users.name, dailyStreak: users.dailyStreak }).from(users),
     db.select().from(topicProgress),
-    /* misses waiting to be fixed, per player: the crown needs this list cleared */
+    /* misses waiting to be fixed, per player: the crown needs this list
+       cleared. A day's grace: a miss made (or come round again) today does
+       not take the crown away until it has waited a whole day unfixed. */
     db.select({ userId: mistakes.userId, n: sql<number>`count(*)::int` }).from(mistakes)
-      .where(and(eq(mistakes.retired, false), sql`${mistakes.dueAt} <= now()`))
+      .where(and(eq(mistakes.retired, false), reviewable, sql`${mistakes.dueAt} <= now() - interval '1 day'`))
       .groupBy(mistakes.userId),
   ]);
   const missOf = new Map(missRows.map((r) => [r.userId, Number(r.n) || 0]));

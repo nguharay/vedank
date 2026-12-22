@@ -24,7 +24,10 @@ export function VaultStage(props: Props) {
 
 function Board({ room, ja, now, onMove }: Props) {
   const v = room.vault!;
-  const [entry, setEntry] = useState("");
+  /* the code being typed, one box per digit; any box can be tapped and
+     filled, in any order */
+  const [entry, setEntry] = useState<string[]>(() => Array(room.vault!.digits).fill(""));
+  const [at, setAt] = useState(0);
   const [shake, setShake] = useState(0);
   const myKey = room.players.find((p) => p.me)?.key;
   const myWrong = v.wrong.filter((w) => w.key === myKey).length;
@@ -43,24 +46,33 @@ function Board({ room, ja, now, onMove }: Props) {
     seen.current = myWrong;
   }, [myWrong]);
 
+  const full = entry.every((d) => d !== "");
+  const clear = () => { setEntry(Array(v.digits).fill("")); setAt(0); };
   function press(d: string) {
     if (!playing) return;
-    if (d === "⌫") { setEntry((e) => e.slice(0, -1)); haptic(5); return; }
-    if (entry.length >= v.digits) return;
-    if (!entry && d === "0") return;                      /* no leading zero */
-    setEntry(entry + d); haptic(6);
+    if (d === "⌫") {
+      /* empty the box I am on, or step back to the one before */
+      const i = entry[at] ? at : Math.max(0, at - 1);
+      setEntry((e) => e.map((x, k) => (k === i ? "" : x))); setAt(i); haptic(5); return;
+    }
+    if (at === 0 && d === "0") return;                    /* no leading zero */
+    const next = entry.map((x, k) => (k === at ? d : x));
+    setEntry(next); haptic(6);
+    /* on to the next empty box after this one (or the first empty one) */
+    const after = next.findIndex((x, k) => k > at && !x);
+    const any = next.findIndex((x) => !x);
+    setAt(after >= 0 ? after : any >= 0 ? any : at);
   }
   function open() {
-    if (!playing || entry.length !== v.digits || left <= 0) return;
-    const n = Number(entry);
-    if (v.wrong.some((w) => w.v === n)) { setEntry(""); setShake(Date.now()); return; }
+    if (!playing || !full || left <= 0) return;
+    const n = Number(entry.join(""));
+    if (v.wrong.some((w) => w.v === n)) { clear(); setShake(Date.now()); return; }
     onMove("g", v.r, n);
-    setEntry("");
+    clear();
     haptic(12);
   }
 
   const dials = Array.from({ length: v.digits }, (_, i) => (v.answer !== null ? String(v.answer)[i] : entry[i] ?? ""));
-  const locked = v.solo ? v.clueCount - v.myClues.length : 0;
 
   return (
     <div className="vt">
@@ -73,44 +85,22 @@ function Board({ room, ja, now, onMove }: Props) {
       <div key={shake} className={`vt-door${shake ? " shake" : ""}${v.crackedBy ? " open" : ""}${v.answer !== null && !v.crackedBy ? " fail" : ""}`}>
         <span className="vt-lock" aria-hidden="true">{v.answer === null ? "🔒" : v.crackedBy ? "🔓" : "⏰"}</span>
         <div className="vt-dials" aria-label={ja ? `${v.digits}けたの数` : `${v.digits}-digit number`}>
-          {dials.map((d, i) => <span key={i} className={`vt-dial mono${d ? " set" : ""}`}>{d || "?"}</span>)}
+          {dials.map((d, i) => (
+            <button key={i} className={`vt-dial mono${d ? " set" : ""}${playing && i === at ? " at" : ""}`} disabled={!playing}
+              onClick={() => { setAt(i); haptic(4); }} aria-label={ja ? `${i + 1}けため${d ? `：${d}` : ""}` : `Digit ${i + 1}${d ? `: ${d}` : ""}`}>{d || "?"}</button>
+          ))}
         </div>
       </div>
 
       {v.phase === "play" ? (
         <>
           <div className="vt-clues">
-            <div className="vt-head">{ja ? "🕵️ きみのヒント" : "🕵️ Your clues"}{!v.solo && <small>{ja ? "（みんなに読み上げよう）" : " (read them out to your team)"}</small>}</div>
+            <div className="vt-head">{ja ? `🕵️ ヒント（${v.clueCount}こ）` : `🕵️ Clues (${v.clueCount})`}<small>{ja ? " ぜんぶ合う数がこたえ" : " the number fits them all"}</small></div>
             {v.myClues.map((c) => (
-              <div key={c.i} className="vt-clue mine">
-                <span>{ja ? c.ja : c.en}</span>
-                {!v.solo && (c.shared
-                  ? <em>{ja ? "共有ずみ" : "Shared"}</em>
-                  : <button className="vt-share" disabled={!playing} onClick={() => { onMove("s", v.r, c.i); haptic(8); }}>{ja ? "みんなに見せる" : "Share"}</button>)}
-              </div>
+              <div key={c.i} className="vt-clue mine"><span>{ja ? c.ja : c.en}</span></div>
             ))}
-            {Array.from({ length: locked }, (_, i) => (
-              <div key={`l${i}`} className="vt-clue locked">{i === 0 && v.nextClueAt
-                ? (ja ? `🔒 つぎのヒントまで ${secs(v.nextClueAt)}秒` : `🔒 Next clue in ${secs(v.nextClueAt)}s`)
-                : "🔒"}</div>
-            ))}
-            {v.shared.map((c) => (
-              <div key={`s${c.i}`} className="vt-clue team">
-                <span>{ja ? c.ja : c.en}</span><em>{c.by === null ? (ja ? "🔓 自動" : "🔓 Auto") : nameOf(c.by)}</em>
-              </div>
-            ))}
-            {!v.solo && (
-              <div className="vt-holders">{ja ? `チームのヒントは全部で${v.clueCount}こ：` : `The team holds ${v.clueCount} clues: `}
-                {v.holders.map((h) => `${nameOf(h.key)} ${h.n}`).join(ja ? "・" : ", ")}
-                {v.nextOpenAt ? <b>{ja ? ` 🔓 ${secs(v.nextOpenAt)}秒後にヒントが1つ自動で開くよ` : ` 🔓 One more clue opens for everyone in ${secs(v.nextOpenAt)}s`}</b> : null}</div>
-            )}
           </div>
 
-          {v.fitsMine != null && v.fitsMine !== v.answer && (
-            <div className="vt-fits">{ja
-              ? `${v.fitsMine} はきみのヒントには合うけど、ちがったよ。友だちのヒントも見てみよう！`
-              : `${v.fitsMine} fits your clues, but it is not it. Your team's clues rule it out. Ask them!`}</div>
-          )}
           {v.wrong.length > 0 && (
             <div className="vt-wrong">{ja ? "ちがった数：" : "Not it: "}
               {v.wrong.map((w, i) => <span key={i} className="mono" title={nameOf(w.key)}>{w.v}</span>)}
@@ -122,7 +112,7 @@ function Board({ room, ja, now, onMove }: Props) {
               <button key={d} className={`vt-key mono${d === "⌫" ? " back" : ""}`} onClick={() => press(d)} disabled={!playing}
                 aria-label={d === "⌫" ? (ja ? "けす" : "Delete") : d}>{d}</button>
             ))}
-            <button className="vt-key go" onClick={open} disabled={!playing || entry.length !== v.digits || left <= 0}>{ja ? "あける" : "Open"}</button>
+            <button className="vt-key go" onClick={open} disabled={!playing || !full || left <= 0}>{ja ? "あける" : "Open"}</button>
           </div>
           <div className="vt-note">{left <= 0
             ? (ja ? "この金庫はもう答えられないよ。チームにまかせよう" : "No guesses left for you on this vault. Help your team!")

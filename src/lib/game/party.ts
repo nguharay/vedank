@@ -23,7 +23,7 @@
    client draws it. */
 import { raceQuestion, type ChoiceRound } from "./minigames";
 import { targetInfo, targetPuzzle, tText } from "./target";
-import { vaultInfo, vaultPuzzle, vaultDeal, vaultDripped, vaultTeamOpen, VAULT_DRIP_MS, VAULT_DRIP_START, VAULT_TEAM_OPEN_MS, VAULT_TEAM_EVERY_MS } from "./vault";
+import { vaultInfo, vaultPuzzle } from "./vault";
 
 export type PartyGame = "tug" | "buzz" | "bingo" | "space" | "river" | "tower" | "turf" | "turfteam" | "target" | "vault";
 export const PARTY_GAMES: PartyGame[] = ["target", "vault", "turf", "turfteam", "tower", "tug", "buzz", "bingo", "space", "river"];
@@ -91,8 +91,10 @@ export type PartyState = {
   wins: (string | null)[];
   /* (kept for rooms made before Boss Battle left; unused) */
   waves: Record<string, number>;
-  /* Vault Crackers played alone: ms between clues (set by the mode) */
+  /* Vault Crackers played alone: ms between clues (older games; unused) */
   drip?: number;
+  /* Vault Crackers played alone: the clock, stretched by the mode */
+  vtime?: number;
 };
 
 /* Each player's own sums (tug): seeded by the room and their slot, so
@@ -354,7 +356,7 @@ export function partyStatus(st: PartyState, now: number): PartyStatus {
   if (st.game === "bingo") return bingoInfo(st, now).over ? "done" : "playing";
   if (isRaceGame(st.game)) return raceInfo(st, now).over ? "done" : "playing";
   if (st.game === "target") return targetInfo(st.seed, st.startAt, st.wins, now).over ? "done" : "playing";
-  if (st.game === "vault") return vaultInfo(st.seed, st.startAt, st.wins, now).over ? "done" : "playing";
+  if (st.game === "vault") return vaultInfo(st.seed, st.startAt, st.wins, now, st.vtime ?? 1).over ? "done" : "playing";
   return st.q >= BUZZ_QS ? "done" : "playing";
 }
 
@@ -425,7 +427,7 @@ export function buildPartyView(st: PartyState, o: { code: string; hostId: string
   const keyOf = new Map(entries.map(([id], i) => [id, `p${i}`]));
   const buzzScore = (id: string) => st.wins.filter((w) => w === id).length;
   const tInfo = st.game === "target" && st.startAt !== null ? targetInfo(st.seed, st.startAt, st.wins, o.now) : null;
-  const vInfo = st.game === "vault" && st.startAt !== null ? vaultInfo(st.seed, st.startAt, st.wins, o.now) : null;
+  const vInfo = st.game === "vault" && st.startAt !== null ? vaultInfo(st.seed, st.startAt, st.wins, o.now, st.vtime ?? 1) : null;
   return {
     code: o.code, game: st.game, status: partyStatus(st, o.now), isHost: o.hostId === o.viewerId, inRoom: o.viewerId in st.players,
     now: o.now, startAt: st.startAt, seed: st.seed, round: st.round, mySlot: st.players[o.viewerId]?.slot ?? 0,
@@ -465,38 +467,24 @@ export function buildPartyView(st: PartyState, o: { code: string; hostId: string
     })() : null,
     vault: vInfo ? (() => {
       const pz = vaultPuzzle(st.seed, vInfo.r);
-      const n = entries.length, j = entries.findIndex(([id]) => id === o.viewerId);
-      const solo = n <= 1;
+      const solo = entries.length <= 1;
       const cur = vInfo.rounds[vInfo.r];
-      const dripMs = st.drip ?? VAULT_DRIP_MS;
-      const dripped = solo ? vaultDripped(pz.clues.length, vInfo.start, o.now, dripMs) : 0;
-      const mine = solo ? Array.from({ length: dripped }, (_, i) => i) : j < 0 ? [] : vaultDeal(pz.clues.length, j, n);
+      /* every clue is on the board from the first second, for everyone: the
+         clues are already the fewest that pin the number down, so a player
+         never has a code that fits but is wrong because a clue was hidden */
+      const mine = pz.clues.map((_, i) => i);
       const reveal = vInfo.phase === "reveal";
-      /* together: unshared clues open to everyone over time (first ones first) */
-      const opened = solo ? 0 : vaultTeamOpen(pz.clues.length, vInfo.start, Math.min(o.now, vInfo.endsAt));
-      const sharedMoves = cur.shared.filter((m, k, a) => a.findIndex((x) => x.v === m.v) === k && pz.clues[m.v]);
-      const autoIdx = Array.from({ length: opened }, (_, i) => i).filter((i) => !sharedMoves.some((m) => m.v === i));
-      const sharedIdx = new Set([...sharedMoves.map((m) => m.v), ...autoIdx]);
-      const known = new Set([...mine, ...sharedIdx]);
-      const nextOpenAt = !solo && opened < pz.clues.length ? vInfo.start + VAULT_TEAM_OPEN_MS + opened * VAULT_TEAM_EVERY_MS : null;
-      /* my last wrong guess fits every clue I can see: the rest of the team's
-         clues are what rule it out, so say that instead of a bare "wrong" */
-      const myLastWrong = [...cur.wrong].reverse().find((m) => m.id === o.viewerId);
-      const fitsMine = !!myLastWrong && known.size < pz.clues.length && [...known].every((i) => pz.clues[i].test(myLastWrong.v));
       return {
         r: vInfo.r, phase: vInfo.phase, endsAt: vInfo.endsAt, nextAt: vInfo.nextAt,
         digits: String(pz.secret).length, clueCount: pz.clues.length, solo,
-        nextClueAt: solo && dripped < pz.clues.length ? vInfo.start + (dripped - VAULT_DRIP_START + 1) * dripMs : null,
-        myClues: mine.map((i) => ({ i, en: pz.clues[i].en, ja: pz.clues[i].ja, shared: sharedIdx.has(i) })),
-        shared: [
-          ...sharedMoves.filter((m) => !mine.includes(m.v)).map((m) => ({ i: m.v, en: pz.clues[m.v].en, ja: pz.clues[m.v].ja, by: keyOf.get(m.id) ?? "?" })),
-          ...autoIdx.filter((i) => !mine.includes(i)).map((i) => ({ i, en: pz.clues[i].en, ja: pz.clues[i].ja, by: null as string | null })),
-        ],
-        nextOpenAt,
-        fitsMine: fitsMine ? myLastWrong!.v : null,
+        nextClueAt: null,
+        myClues: mine.map((i) => ({ i, en: pz.clues[i].en, ja: pz.clues[i].ja, shared: false })),
+        shared: [],
+        nextOpenAt: null,
+        fitsMine: null,
         wrong: cur.wrong.map((m) => ({ key: keyOf.get(m.id) ?? "?", v: m.v })),
         myGuesses: st.wins.filter((w) => w?.startsWith(`g|${vInfo.r}|${o.viewerId}|`)).length,
-        holders: solo ? [] : entries.map(([id], k) => ({ key: keyOf.get(id)!, n: vaultDeal(pz.clues.length, k, n).length })),
+        holders: [],
         crackedBy: cur.by ? keyOf.get(cur.by) ?? null : null,
         answer: reveal ? pz.secret : null,
         allClues: reveal ? pz.clues.map((c) => ({ en: c.en, ja: c.ja })) : null,

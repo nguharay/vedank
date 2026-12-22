@@ -1472,8 +1472,9 @@ export function GameApp({
       /* Bank the miss for review. Silent on failure — a dropped mistake is a
          smaller problem than an interrupted question. */
       if (currentTopic) {
-        /* a missed drawing has no single number to review later */
-        if (!guest && !curProblem.draw) recordMistakeAction(currentTopic.id, curProblem.prompt, curProblem.answer)
+        /* a missed drawing has no single number to review later, and a
+           "right or wrong?" check (5536 ÷ 7 = 790 R 6) has no single answer */
+        if (!guest && !curProblem.draw && !curProblem.verify) recordMistakeAction(currentTopic.id, curProblem.prompt, curProblem.answer)
           .then(refreshReview)
           .catch(() => {});
       }
