@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
 import { track } from "@/lib/analytics";
 import { SITE_URL } from "@/lib/site";
-import { Mascot } from "../Mascot";
+import { Sprite } from "../Art";
 import { useRoomPoll } from "../useRoomPoll";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
@@ -232,7 +232,7 @@ export function RunnerGame({ lang, sound, celebrate, autoStart }: Props) {
         </div>
         <div className="run-ground" ref={groundRef} aria-hidden="true" />
         <div className={`run-boy ${phase === "run" ? anim : "idle"}`} aria-hidden="true">
-          <Mascot mood={anim === "trip" ? "sad" : anim === "jump" ? "excited" : "happy"} animated={false} />
+          <Sprite id="hero-run" />
         </div>
         {phase === "run" && <div className="run-obs" ref={obsRef} aria-hidden="true">{obs}</div>}
         {pop && phase === "run" && <div key={pop.k} className="run-pop mono">{pop.text}</div>}
@@ -441,7 +441,7 @@ function CpuRace({ lang, sound, celebrate, onOnline }: Props & { onOnline: () =>
           <div className="race-lane" style={{ left: "50%" }}>
             <div className={`race-runner me${stumble ? " stumble" : ""}`} style={{ bottom: at(done / RACE_GOAL) }}>
               {dash?.ok && <span key={dash.k} className="race-boost" aria-hidden="true" />}
-              <span className="race-boy"><Mascot mood={stumble ? "sad" : "excited"} animated={false} /></span>
+              <span className="race-boy"><Sprite id="hero" /></span>
               <span className="race-name you">{ja ? "きみ" : "You"}</span>
             </div>
           </div>
@@ -747,7 +747,7 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
               <div key={p.key} className="race-lane" style={{ left: laneLeft(i) }}>
                 <div className={`race-runner online${p.me ? " me" : ""}${p.me && stumble ? " stumble" : ""}`} style={{ bottom: at(done / goal) }}>
                   {p.me
-                    ? <span className="race-boy"><Mascot mood={stumble ? "sad" : "excited"} animated={false} /></span>
+                    ? <span className="race-boy"><Sprite id="hero" /></span>
                     : <span className="race-emoji">{FRIEND_AVATARS[idx % FRIEND_AVATARS.length]}</span>}
                   <span className={`race-name${p.me ? " you" : ""}`}>{crowd && status !== "lobby" ? `${placeLabel(placeOf(p.key))} ` : ""}{p.me ? (ja ? "きみ" : "You") : p.name}</span>
                 </div>

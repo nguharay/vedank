@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
+import { Sprite } from "../Art";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
 import { castleQuestion } from "@/lib/game/minigames";
@@ -297,13 +298,7 @@ export function SpaceBlaster({ lang, sound, celebrate, autoStart, onFriends }: P
 
         {boss && (
           <div className="space-boss" ref={bossEl} aria-hidden="true">
-            <svg viewBox="0 0 120 68" width="120" height="68">
-              <ellipse cx="60" cy="30" rx="24" ry="20" fill="#9fe8ff" stroke="#1d1b33" strokeWidth="3" />
-              <circle cx="52" cy="28" r="4" fill="#1d1b33" /><circle cx="68" cy="28" r="4" fill="#1d1b33" />
-              <ellipse cx="60" cy="44" rx="56" ry="16" fill="#8a5cf5" stroke="#1d1b33" strokeWidth="3" />
-              <ellipse cx="60" cy="40" rx="40" ry="7" fill="#b89bff" />
-              {[18, 39, 60, 81, 102].map((x, i) => <circle key={x} className={`ufo-light l${i}`} cx={x} cy="48" r="4" fill="#ffd84a" stroke="#1d1b33" strokeWidth="1.5" />)}
-            </svg>
+            <Sprite id="ufo" />
             <span className="space-boss-hp">{Array.from({ length: boss.hp }, (_, i) => <i key={i} />)}</span>
           </div>
         )}
@@ -311,7 +306,7 @@ export function SpaceBlaster({ lang, sound, celebrate, autoStart, onFriends }: P
         {rocks.map((r) => (
           <button key={r.id} className="space-rock" ref={(el) => { if (el) rockEls.current.set(r.id, el); else rockEls.current.delete(r.id); }}
             onPointerDown={(e) => { e.preventDefault(); shoot(r.id); }} aria-label={String(r.value)}>
-            <span className="space-rock-body"><i className="c1" /><i className="c2" /><i className="c3" /></span>
+            <Sprite id={`asteroid${(r.id % 3) + 1}`} className="space-rock-body" />
             <span className="space-rock-num mono">{fmt(r.value)}</span>
           </button>
         ))}
@@ -327,12 +322,7 @@ export function SpaceBlaster({ lang, sound, celebrate, autoStart, onFriends }: P
         {banner && <div key={banner.k} className="space-banner"><b>{banner.big}</b><span>{banner.small}</span></div>}
 
         <div className="space-ship" style={{ left: `${shipX}%` }} aria-hidden="true">
-          <svg viewBox="0 0 64 80" width="56" height="70">
-            <path d="M32 4 C44 16 48 34 46 56 L18 56 C16 34 20 16 32 4Z" fill="#f4f1ea" stroke="#1d1b33" strokeWidth="3" />
-            <circle cx="32" cy="28" r="8" fill="#5bc8f5" stroke="#1d1b33" strokeWidth="3" />
-            <path d="M18 40 L6 60 L18 56Z M46 40 L58 60 L46 56Z" fill="#ff5a5f" stroke="#1d1b33" strokeWidth="3" strokeLinejoin="round" />
-            <path d="M24 56 L40 56 L36 64 L28 64Z" fill="#8a8aa0" stroke="#1d1b33" strokeWidth="2.5" />
-          </svg>
+          <Sprite id="rocket" />
           {phase === "play" && <span className="space-flame" />}
           {shields > 0 && phase === "play" && <span className={`space-shield n${shields}`} />}
         </div>

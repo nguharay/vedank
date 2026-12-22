@@ -9,7 +9,7 @@ import { useRoomPoll } from "./useRoomPoll";
 import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { flushSync } from "react-dom";
 import { boardFitStyle, transition } from "./util";
-import { UiIcon, GameArt, LeagueBadge } from "./Art";
+import { UiIcon, CardArt, LeagueBadge } from "./Art";
 import { PartyGames } from "./views/PartyGames";
 import { StreakIcon } from "./StreakIcon";
 import { signOut } from "next-auth/react";
@@ -4693,26 +4693,26 @@ export function GameApp({
               ))}
             </div>
             <button hidden={!gf("puzzle")} className="ttt-card crossmath-feature" onClick={shelf(() => setView("crossmath"), "crossmath")}>
-              <span className="feature-art crossmath" aria-hidden="true"><i>7</i><i>+</i><i>5</i><i>×</i><i></i><i>=</i><i>=</i><i></i><i>12</i></span>
+              <CardArt id="crossmath" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "➕ クロス計算" : "➕ Cross Math"}<span className="feature-new">NEW</span></span>
+                <span className="ttt-card-name">{lang === "ja" ? "クロス計算" : "Cross Math"}<span className="feature-new">NEW</span></span>
                 <span className="ttt-card-sub">{lang === "ja" ? "たて・よこの式がぜんぶ合うように、数字をマスに入れよう。22種類の形！" : "Fill the squares so every row and column equation works. 22 puzzle shapes!"}</span>
                 {(gameBests.crossmath ?? 0) > 0 && <span className="feature-best mono">{lang === "ja" ? "ベスト" : "Best"} Lv.{gameBests.crossmath}</span>}
               </span>
               <span className="game-card-go">›</span>
             </button>
             <button hidden={!gf("friends action")} className="ttt-card party-feature" onClick={() => { gameFromHomeRef.current = false; setView("party"); }}>
-              <span className="feature-art party" aria-hidden="true"><b>🪢</b><b>🔔</b><b><NinjaKid size="30px" /></b></span>
+              <CardArt id="party" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "🎉 みんなであそぶ" : "🎉 Multiplayer games"}<span className="feature-new">NEW</span></span>
+                <span className="ttt-card-name">{lang === "ja" ? "みんなであそぶ" : "Multiplayer games"}<span className="feature-new">NEW</span></span>
                 <span className="ttt-card-sub">{lang === "ja" ? "ねらいうち計算・金庫やぶり・計算ナワバリ・スートラタワー・つなひき・早押しクイズ・計算ビンゴほか。ひとりでも、友だちやクラス（最大50人）でも！" : "Target Hunt, Vault Crackers, Turf War, Sutra Tower, Tug of War, Buzzer Quiz, Math Bingo and more. Play solo, or with friends and classes (up to 50)!"}</span>
               </span>
               <span className="game-card-go">›</span>
             </button>
             <button hidden={!gf("friends action")} className={`ttt-card race-feature${isUnlocked("race") ? "" : " prog-locked"}`} onClick={shelf(() => setView("race"), "race")}>
-              <span className="feature-art race" aria-hidden="true"><b className="fa-flag">🏁</b><b className="fa-r1">🐰</b><b className="fa-r2">🐢</b></span>
+              <CardArt id="race" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "🏁 計算レース" : "🏁 Math Race"}</span>
+                <span className="ttt-card-name">{lang === "ja" ? "計算レース" : "Math Race"}</span>
                 <span className="ttt-card-sub">{lang === "ja" ? "正解でダッシュ！4つのレベル、ライバルはどんどん速くなる。" : "Every right answer is a dash. 4 levels of faster rivals!"}</span>
                 {(gameBests.race ?? 0) > 0 && <span className="feature-best mono">🏆 Lv.{gameBests.race} {lang === "ja" ? "クリア" : "cleared"}</span>}
               </span>
@@ -4720,9 +4720,9 @@ export function GameApp({
               <span className="game-card-go">›</span>
             </button>
             <button hidden={!gf("action")} className={`ttt-card sushi-feature${isUnlocked("sushi") ? "" : " prog-locked"}`} onClick={shelf(() => setView("sushi"), "sushi")}>
-              <span className="feature-art sushi" aria-hidden="true"><b className="fa-sushi">🍣</b><b className="fa-guest">🙋</b></span>
+              <CardArt id="sushi" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "🍣 おすし屋さん" : "🍣 Sushi Shop"}<ArcadeMarks id="sushi" /></span>
+                <span className="ttt-card-name">{lang === "ja" ? "おすし屋さん" : "Sushi Shop"}<ArcadeMarks id="sushi" /></span>
                 <span className="ttt-card-sub">{lang === "ja" ? "回転寿司のお会計！お皿の合計を計算しよう。" : "Run a conveyor-belt sushi bar. Total the plates fast!"}</span>
                 {(gameBests.sushi ?? 0) > 0 && <span className="feature-best mono">{lang === "ja" ? "売上ベスト" : "Best day"} ¥{gameBests.sushi.toLocaleString("en-US")}</span>}
               </span>
@@ -4730,9 +4730,9 @@ export function GameApp({
               <span className="game-card-go">›</span>
             </button>
             <button hidden={!gf("action")} className={`ttt-card castle-feature${isUnlocked("castle") ? "" : " prog-locked"}`} onClick={shelf(() => setView("castle"), "castle")}>
-              <span className="feature-art castle" aria-hidden="true"><b className="fa-castle">🏯</b><b className="fa-foe">👾</b></span>
+              <CardArt id="castle" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "🏯 お城をまもれ！" : "🏯 Castle Defense"}<ArcadeMarks id="castle" /></span>
+                <span className="ttt-card-name">{lang === "ja" ? "お城をまもれ！" : "Castle Defense"}<ArcadeMarks id="castle" /></span>
                 <span className="ttt-card-sub">{lang === "ja" ? "答えて矢をうて！モンスターからお城をまもろう。" : "Answer to fire arrows. Hold off the monster waves!"}</span>
                 {(gameBests.castle ?? 0) > 0 && <span className="feature-best mono">{lang === "ja" ? "ベスト" : "Best"} {gameBests.castle}</span>}
               </span>
@@ -4740,9 +4740,9 @@ export function GameApp({
               <span className="game-card-go">›</span>
             </button>
             <button hidden={!gf("action")} className={`ttt-card rhythm-feature${isUnlocked("rhythm") ? "" : " prog-locked"}`} onClick={shelf(() => setView("rhythm"), "rhythm")}>
-              <span className="feature-art rhythm" aria-hidden="true"><b className="fa-note1">🎵</b><b className="fa-note2">🎶</b></span>
+              <CardArt id="rhythm" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "🎵 リズムタップ" : "🎵 Rhythm Tap"}<ArcadeMarks id="rhythm" /></span>
+                <span className="ttt-card-name">{lang === "ja" ? "リズムタップ" : "Rhythm Tap"}<ArcadeMarks id="rhythm" /></span>
                 <span className="ttt-card-sub">{lang === "ja" ? "音楽にあわせて答えをタップ！" : "Tap the answers to the beat of the music!"}</span>
                 {(gameBests.rhythm ?? 0) > 0 && <span className="feature-best mono">{lang === "ja" ? "ベスト" : "Best"} {gameBests.rhythm}</span>}
               </span>
@@ -4753,9 +4753,7 @@ export function GameApp({
                 a friend about. */}
             {/* Kept at the top: the one game that is as good with a friend as alone. */}
             <button hidden={!gf("friends puzzle")} className="ttt-card" onClick={openTtt}>
-              <span className="ttt-card-board" aria-hidden="true">
-                <i>✕</i><i></i><i>○</i><i></i><i>✕</i><i></i><i>○</i><i></i><i>✕</i>
-              </span>
+              <CardArt id="ttt" />
               <span className="ttt-card-body">
                 <span className="ttt-card-name">{lang === "ja" ? "計算○×ゲーム" : "Math Tic-Tac-Toe"}</span>
                 <span className="ttt-card-sub">{lang === "ja" ? "ひとりでも、友だちとも。Lv.1 はふつうの○×。" : "Solo, vs CPU, or a friend online. Lv.1 is the classic."}</span>
@@ -4767,6 +4765,7 @@ export function GameApp({
                 they are the ones that feel most like a real game. */}
 
             <button hidden={!gf("puzzle")} className="daily-game" onClick={startDailyGame}>
+              <CardArt id={dailyGameId(todayKey()) === "memory" ? "memory" : "match"} />
               <span className="daily-game-tag">{lang === "ja" ? "今日のゲーム" : "GAME OF THE DAY"}</span>
               <span className="daily-game-name">
                 {dailyGameId(todayKey()) === "memory"
@@ -4787,7 +4786,7 @@ export function GameApp({
             <div className="games-grid" hidden={!GAMES.some((g) => gf(GAME_KIND[g.id] ?? "action"))}>
               {GAMES.filter((g) => gf(GAME_KIND[g.id] ?? "action")).map((g) => (
                 <button key={g.id} className={`game-card${gameLocked(g.id) ? " locked" : ""}${!gameLocked(g.id) && !isUnlocked(g.id) ? " prog-locked" : ""}`} onClick={g.start} style={{ ["--g" as string]: g.tint }}>
-                  <span className="game-card-icon"><GameArt id={g.id} fallback={g.icon} /></span>
+                  <CardArt id={g.id} />
                   <span className="game-card-body">
                     <span className="game-card-name">{lang === "ja" ? g.nameJa : g.name}{g.id === "konbini" && <ArcadeMarks id="konbini" />}</span>
                     <span className="game-card-blurb">{lang === "ja" ? g.blurbJa : g.blurb}</span>
@@ -4805,27 +4804,27 @@ export function GameApp({
               ))}
             </div>
             <button hidden={!gf("action")} className={`ttt-card space-feature${isUnlocked("space") ? "" : " prog-locked"}`} onClick={shelf(() => setView("space"), "space")}>
-              <span className="feature-art space" aria-hidden="true"><b className="fa-rocket">🚀</b><b className="fa-rock">☄️</b></span>
+              <CardArt id="space" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "🚀 スペースシューター" : "🚀 Space Blaster"}<ArcadeMarks id="space" /></span>
+                <span className="ttt-card-name">{lang === "ja" ? "スペースシューター" : "Space Blaster"}<ArcadeMarks id="space" /></span>
                 <span className="ttt-card-sub">{lang === "ja" ? "答えのいん石をレーザーでうちおとせ！UFOもやってくるぞ。" : "Blast the number rock with the answer. Watch out for the UFO!"}</span>
                 {(gameBests.space ?? 0) > 0 && <span className="feature-best mono">{lang === "ja" ? "ベスト" : "Best"} {gameBests.space}</span>}
               </span>
               <span className="game-card-go">›</span>
             </button>
             <button hidden={!gf("action")} className={`ttt-card river-feature${isUnlocked("river") ? "" : " prog-locked"}`} onClick={shelf(() => setView("river"), "river")}>
-              <span className="feature-art river" aria-hidden="true"><b className="fa-frog">🐸</b><b className="fa-pad" /></span>
+              <CardArt id="river" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "🐸 かえるジャンプ" : "🐸 River Hop"}<ArcadeMarks id="river" /></span>
+                <span className="ttt-card-name">{lang === "ja" ? "かえるジャンプ" : "River Hop"}<ArcadeMarks id="river" /></span>
                 <span className="ttt-card-sub">{lang === "ja" ? "答えのハスの葉にジャンプして、川をわたろう！" : "Hop on the lily pad with the answer and cross the river!"}</span>
                 {(gameBests.river ?? 0) > 0 && <span className="feature-best mono">{lang === "ja" ? "ベスト" : "Best"} {gameBests.river}</span>}
               </span>
               <span className="game-card-go">›</span>
             </button>
             <button hidden={!gf("action")} className={`ttt-card ninja-feature${isUnlocked("ninja") ? "" : " prog-locked"}`} onClick={shelf(() => setView("ninja"), "ninja")}>
-              <span className="feature-art ninja" aria-hidden="true"><b className="fa-fruit">🍉</b><b className="fa-slash">／</b></span>
+              <CardArt id="ninja" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "🥷 忍者スライス" : "🥷 Ninja Slice"}<ArcadeMarks id="ninja" /></span>
+                <span className="ttt-card-name">{lang === "ja" ? "忍者スライス" : "Ninja Slice"}<ArcadeMarks id="ninja" /></span>
                 <span className="ttt-card-sub">{lang === "ja" ? "答えのフルーツをスワイプで切れ！ばくだん注意。" : "Swipe to slice the fruit with the answer. Mind the bombs!"}</span>
                 {(gameBests.ninja ?? 0) > 0 && <span className="feature-best mono">{lang === "ja" ? "ベスト" : "Best"} {gameBests.ninja}</span>}
               </span>
@@ -4833,9 +4832,9 @@ export function GameApp({
               <span className="game-card-go">›</span>
             </button>
             <button hidden={!gf("action")} className={`ttt-card run-feature${isUnlocked("runner") ? "" : " prog-locked"}`} onClick={shelf(() => setView("runner"), "runner")}>
-              <span className="feature-art runner" aria-hidden="true"><b className="fa-boy"><Mascot animated={false} /></b><b className="fa-rock">🪨</b></span>
+              <CardArt id="runner" />
               <span className="ttt-card-body">
-                <span className="ttt-card-name">{lang === "ja" ? "🏃 計算ランナー" : "🏃 Math Runner"}<ArcadeMarks id="runner" /></span>
+                <span className="ttt-card-name">{lang === "ja" ? "計算ランナー" : "Math Runner"}<ArcadeMarks id="runner" /></span>
                 <span className="ttt-card-sub">{lang === "ja" ? "答えをタップしてジャンプ！どこまで走れるかな？" : "Answer to jump the rocks and logs. How far can you run?"}</span>
                 {(gameBests.runner ?? 0) > 0 && <span className="feature-best mono">{lang === "ja" ? "ベスト" : "Best"} {gameBests.runner}</span>}
               </span>
@@ -4942,7 +4941,7 @@ export function GameApp({
                     const cls = `pop-balloon${up ? " up" : ""}${popPhase === "hit" && popHit === i ? " hit" : ""}${popPhase === "miss" && popHit === i ? " wrong" : ""}${popPhase === "miss" && popHit === null && isAns ? " reveal" : ""}`;
                     return (
                       <button key={i} className="pop-hole" onClick={() => popWhack(i)} aria-label={v === null ? "" : String(v)}>
-                        <span className={cls}><span className="pop-face" aria-hidden="true">🎈</span><span className="pop-num mono">{v === null ? "" : fmt(v)}</span></span>
+                        <span className={cls}><img className="pop-face" src={`/games/sprites/balloon-${["red", "blue", "yellow", "green"][(i * 3 + (i > 4 ? 1 : 0)) % 4]}.webp`} alt="" draggable={false} /><span className="pop-num mono">{v === null ? "" : fmt(v)}</span></span>
                       </button>
                     );
                   })}
