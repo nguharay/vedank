@@ -4140,9 +4140,8 @@ export function GameApp({
           next = ja ? `${gapTo(lb.above)}で ${lb.above.name} さんをぬかせるよ！` : `${gapTo(lb.above)} to pass ${lb.above.name}!`;
         }
         /* someone just behind: the push to keep going */
-        /* 👑: the top player whose "Fix Your Misses" list is empty (older
-           servers without the field: first place, as before) */
-        const crownId = lb?.crown !== undefined ? lb.crown : lb?.top[0]?.userId ?? null;
+        /* 👑: everyone who has finished every lesson */
+        const crowned = new Set(lb?.crowns ?? []);
         const chase = me?.position && lb?.below && me.lessons - lb.below.lessons <= 1
           ? (ja ? `${lb.below.name} さんがすぐ後ろにいるよ！` : `${lb.below.name} is right behind you!`)
           : null;
@@ -4168,6 +4167,7 @@ export function GameApp({
                   ))}
                 </span>
                 <span className="lb-badges">
+                  <span><i aria-hidden="true">👑</i> {ja ? "ぜんぶのレッスンをクリア" : "Every lesson cleared"}</span>
                   {topicBadges(TOPICS.length).slice().reverse().map((b) => (
                     <span key={b.at}><i aria-hidden="true">{b.emoji}</i> {ja ? `${b.at}トピック ${b.nameJa}` : `${b.at} topics ${b.name}`}</span>
                   ))}
@@ -4176,7 +4176,7 @@ export function GameApp({
               {lb && me && (
                 <div className="lb-me" style={me.position ? { borderColor: L(me.league).color } : undefined}>
                   <div className="lb-me-top">
-                    <span className="lb-me-pos">{me.position ? <><LeagueBadge tier={me.league} size="1em" /> {ja ? `${me.position}位` : `#${me.position}`}{crownId === me.userId && <LeagueCrown ja={ja} />}</> : "-"}</span>
+                    <span className="lb-me-pos">{me.position ? <><LeagueBadge tier={me.league} size="1em" /> {ja ? `${me.position}位` : `#${me.position}`}{crowned.has(me.userId) && <LeagueCrown ja={ja} />}</> : "-"}</span>
                     <span className="lb-me-stats">
                       <span><UiIcon name="learn" size="1em" /> <b className="mono">{me.lessons}</b><small> / {lb.lessonsTotal}</small></span>
                       <span><i className="lb-ico" aria-hidden="true">⭐</i><b className="mono">{me.stars}</b></span>
@@ -4195,8 +4195,8 @@ export function GameApp({
                   {me.position && me.league === 3 && (me.misses ?? 0) > 0 && (
                     <button className="lb-me-misses" onClick={() => { setLeaderboardOpen(false); startReview(); }}>
                       🩹 {ja
-                        ? `まちがいなおしが ${me.misses}問。ぜんぶなおすと👑をもらえるよ`
-                        : `${me.misses} misses to fix. Fix them all to earn the 👑`}
+                        ? `まちがいなおしが ${me.misses}問あるよ`
+                        : `${me.misses} misses to fix`}
                       <span aria-hidden="true">›</span>
                     </button>
                   )}
@@ -4224,7 +4224,7 @@ export function GameApp({
                     )}
                     <div className={`leaderboard-row${e.userId === me?.userId ? " me" : ""}`}>
                       <span className={`leaderboard-rank${i < 3 ? ` top${i + 1}` : ""}`}>{i + 1}</span>
-                      {e.userId === crownId && <LeagueCrown ja={ja} />}
+                      {crowned.has(e.userId) && <LeagueCrown ja={ja} />}
                       {e.userId === me?.userId ? youName(e.name) : <span className="leaderboard-name">{e.name}</span>}
                       {badge(e.topics)}
                       <span className="lb-lessons mono"><UiIcon name="learn" size="1em" /> {e.lessons}</span>

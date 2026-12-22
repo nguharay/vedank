@@ -1,5 +1,5 @@
 import { eq, and, sql } from "drizzle-orm";
-import { leagueAt, leagueCutoff } from "./rankLeague";
+import { crownsFor, leagueAt, leagueCutoff } from "./rankLeague";
 import { getDb } from "@/db";
 import { stageOutcome } from "./state";
 import { topicProgress, arenaProgress, users, inventory, mistakes } from "@/db/schema";
@@ -273,7 +273,7 @@ export type LeaderboardData = {
   below: LeaderboardEntry | null;                                /* the player one place below me: "X is catching up" */
   nextGate: LeaderboardEntry | null;                             /* the last player inside the next league up: pass them to move up */
   total: number;                                                 /* how many players are ranked */
-  crown?: string | null;                                         /* who wears 👑: the top player whose misses are all fixed */
+  crowns?: string[];                                             /* who wears 👑: everyone who has finished every lesson (see crownsFor) */
   lessonsTotal: number;
 };
 
@@ -285,9 +285,9 @@ export async function getLeaderboard(
   const [userRows, tRows, missRows] = await Promise.all([
     db.select({ id: users.id, name: users.name, dailyStreak: users.dailyStreak }).from(users),
     db.select().from(topicProgress),
-    /* misses waiting to be fixed, per player: the crown needs this list
-       cleared. A day's grace: a miss made (or come round again) today does
-       not take the crown away until it has waited a whole day unfixed. */
+    /* misses waiting to be fixed, per player: my own nudge, and the crown
+       while nobody has finished every lesson. A day's grace: today's misses
+       don't count yet. */
     db.select({ userId: mistakes.userId, n: sql<number>`count(*)::int` }).from(mistakes)
       .where(and(eq(mistakes.retired, false), reviewable, sql`${mistakes.dueAt} <= now() - interval '1 day'`))
       .groupBy(mistakes.userId),
@@ -326,10 +326,8 @@ export async function getLeaderboard(
   const below = idx >= 0 && idx + 1 < n ? strip(ranked[idx + 1]) : null;
   const myTier = idx >= 0 ? leagueAt(idx + 1, n) : -1;
   const nextGate = myTier < 3 && n ? strip(ranked[Math.min(n, leagueCutoff(myTier + 1, n)) - 1]) : null;
-  /* 👑 goes to the highest-ranked player with no misses waiting: being first
-     is not enough while "Fix Your Misses" still has questions in it */
-  const crown = ranked.find((e) => (missOf.get(e.userId) ?? 0) === 0)?.userId ?? null;
-  return { top, me, above, below, nextGate: nextGate && nextGate.userId !== currentUserId ? nextGate : null, total: n, lessonsTotal: LESSONS_TOTAL, crown };
+  const crowns = crownsFor(ranked, TOPICS.length, (id) => missOf.get(id) ?? 0);
+  return { top, me, above, below, nextGate: nextGate && nextGate.userId !== currentUserId ? nextGate : null, total: n, lessonsTotal: LESSONS_TOTAL, crowns };
 }
 
 export { QUESTIONS_PER_STAGE, PUZZLES };
