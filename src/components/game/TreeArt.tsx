@@ -52,7 +52,7 @@ export function TreeArt({ shown, sky, droop = false, decor = 0, fresh = false, m
       {age >= 27 && <g className={`tr-bow${isNew(27)}`} fill="none" strokeWidth="9" opacity={night ? 0.45 : 0.8}>
         {["#ff5d5d", "#ffa63d", "#ffe04a", "#5fd06a", "#4aa8ff", "#9a6bff"].map((k, i) => <path key={k} d={`M ${-6 + i * 9} 330 A ${186 - i * 9} ${226 - i * 9} 0 0 1 ${366 - i * 9} 330`} stroke={k} />)}
       </g>}
-      {!night && <g className="tr-cloud" fill="#fff" opacity=".85"><ellipse cx="74" cy="72" rx="32" ry="12" /><circle cx="64" cy="64" r="14" /><circle cx="84" cy="61" r="17" /></g>}
+      {!night && <g className="tr-cloud" fill="#fff" opacity=".85"><ellipse cx="96" cy="148" rx="32" ry="12" /><circle cx="86" cy="140" r="14" /><circle cx="106" cy="137" r="17" /></g>}
       <path d="M0 330 Q 70 276 150 318 T 360 300 V 420 H 0 Z" fill={night ? "#2c5f4c" : "#b4e695"} />
       <path d="M0 356 Q 180 322 360 352 V 420 H 0 Z" fill={`url(#tland-${id})`} stroke={INK} strokeWidth="3" />
       <ellipse cx="180" cy="358" rx={age < 3 ? 34 : 30 + 52 * s} ry={age < 3 ? 8 : 9} fill={age < 3 ? "#8a5a35" : "rgba(20,30,20,.22)"} stroke={age < 3 ? INK : "none"} strokeWidth="3" />

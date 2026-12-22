@@ -1,6 +1,7 @@
 import { and, eq, sql as raw } from "drizzle-orm";
 import { getDb } from "@/db";
 import { inventory, mistakes, users } from "@/db/schema";
+import { reviewable } from "./reviewable";
 import { shopItem, type ShopItemId } from "./quests";
 import { loadProgress } from "./progress";
 import { totalGems } from "./state";
@@ -213,6 +214,7 @@ export async function getMistakes(userId: string, limit = 10): Promise<MistakeRo
       and(
         eq(mistakes.userId, userId),
         eq(mistakes.retired, false),
+        reviewable,
         raw`${mistakes.dueAt} <= now()`
       )
     )
@@ -240,6 +242,7 @@ export async function countMistakes(userId: string): Promise<number> {
       and(
         eq(mistakes.userId, userId),
         eq(mistakes.retired, false),
+        reviewable,
         raw`${mistakes.dueAt} <= now()`
       )
     );
@@ -260,7 +263,7 @@ export async function reviewStats(userId: string): Promise<ReviewStats> {
       nextDueAt: raw<string | null>`min(${mistakes.dueAt}) filter (where not ${mistakes.retired} and ${mistakes.dueAt} > now())`,
     })
     .from(mistakes)
-    .where(eq(mistakes.userId, userId));
+    .where(and(eq(mistakes.userId, userId), reviewable));
   const r = rows[0];
   return {
     due: r?.due ?? 0,

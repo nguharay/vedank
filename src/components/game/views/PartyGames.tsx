@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import type { ChoiceRound } from "@/lib/game/minigames";
 import { SITE_URL } from "@/lib/site";
@@ -200,9 +201,12 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
 
   /* solo rounds keep counting up across games, so each new game is a new round */
   const soloRound = useRef(0);
-  function playSolo(g: PartyGame) {
+  /* solo: the game opens first, and the mode is picked there */
+  const [pickFor, setPickFor] = useState<PartyGame | null>(null);
+  function playSolo(g: PartyGame, chosen?: SoloLevel) {
+    setPickFor(null);
     soloRound.current = Math.max(soloRound.current, round.current) + 1;
-    const lv = modeOf(g);
+    const lv = chosen ?? modeOf(g);
     setPlayLevel(lv);
     const st = soloStart(g, ja, ja ? "きみ" : "You", soloRound.current, clock(), lv);
     soloRef.current = st;
@@ -568,22 +572,37 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
                   {recs && recChip(g, recs[g], ja) && <em className="party-rec">{recChip(g, recs[g], ja)}</em>}
                 </span>
                 <span className="party-pick-btns">
-                  <button className="btn btn-primary" onClick={() => playSolo(g)} disabled={busy}>🤖 {ja ? "ひとりで" : "Solo"}</button>
+                  <button className="btn btn-primary" onClick={() => { setPickFor(g); haptic(6); }} disabled={busy}>🤖 {ja ? "ひとりで" : "Solo"}</button>
                   <button className="btn" onClick={() => create(g)} disabled={busy}>🌐 {ja ? "みんなで" : "Friends"}</button>
-                </span>
-                <span className="party-modes" role="radiogroup" aria-label={ja ? "ひとりでのモード" : "Solo mode"}>
-                  <span className="party-modes-lbl">{ja ? "🤖 モード" : "🤖 Mode"}</span>
-                  {SOLO_MODES[g].map(([mi, en, mja], lv) => (
-                    <button key={lv} role="radio" aria-checked={modeOf(g) === lv} className={modeOf(g) === lv ? "on" : ""}
-                      onClick={() => pickMode(g, lv as SoloLevel)} aria-label={ja ? mja : en} title={ja ? mja : en}>{mi}</button>
-                  ))}
-                  <i>{ja ? SOLO_MODES[g][modeOf(g)][2] : SOLO_MODES[g][modeOf(g)][1]}</i>
                 </span>
               </div>
             ))}
           </div>
           {note && <p className="race-note">{note}</p>}
         </div>
+        {/* drawn on the page itself: the view slides in with a transform,
+            which would pin a fixed sheet to the view instead of the screen */}
+        {pickFor && createPortal(
+          <div className="party-mode-sheet" role="dialog" aria-modal="true" aria-label={ja ? "モードをえらぶ" : "Choose a mode"} onClick={() => setPickFor(null)}>
+            <div className="party-mode-box" onClick={(e) => e.stopPropagation()}>
+              <button className="party-mode-x" onClick={() => setPickFor(null)} aria-label={ja ? "とじる" : "Close"}>×</button>
+              <span className="party-mode-ico" aria-hidden="true">{PARTY_NAMES[pickFor][0]}</span>
+              <b className="party-mode-name">{ja ? PARTY_NAMES[pickFor][2] : PARTY_NAMES[pickFor][1]}</b>
+              <small className="party-mode-sub">{blurb(pickFor, ja)}</small>
+              <span className="party-mode-ask">{ja ? "モードをえらんでスタート" : "Pick a mode to start"}</span>
+              <div className="party-mode-list">
+                {SOLO_MODES[pickFor].map(([mi, en, mja], lv) => (
+                  <button key={lv} className={`party-mode-opt${modeOf(pickFor) === lv ? " last" : ""}`}
+                    onClick={() => { pickMode(pickFor, lv as SoloLevel); playSolo(pickFor, lv as SoloLevel); }}>
+                    <i aria-hidden="true">{mi}</i><span>{ja ? mja : en}</span>
+                    <small>{(ja ? ["やさしい", "ふつう", "むずかしい"] : ["Easy", "Normal", "Hard"])[lv]}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
       </div>
     );
   }
@@ -751,7 +770,7 @@ function GamePicker({ current, ja, canPick, busy, onPick, label }: {
 }
 
 function blurb(g: PartyGame, ja: boolean) {
-  if (g === "vault") return ja ? "チームで金庫の暗証番号をあてよう。ヒントは一人ひとりちがう。話し合って、みんなのヒントを合わせよう！" : "A team game. Everyone gets different clues to a vault's secret number. Talk it through and crack it together!";
+  if (g === "vault") return ja ? "ヒントをぜんぶ読んで、金庫の暗証番号をあてよう。友だちとなら、先にあけた人が勝ち！" : "Read every clue and find the safe's secret number. With friends, whoever opens it first wins!";
   if (g === "target") return ja ? "5つの数と ＋−×÷ でターゲット（100〜2000）をねらおう。ぴったりなら10点、いちばん短い計算に+2！" : "Hit the target (100 to 2000) with five numbers and + − × ÷. Exact scores 10, the shortest working +2!";
   if (g === "turf") return ja ? `みんなで1つの盤。計算に答えてマスをぬろう。1列そろえると${TURF_LINE_BONUS}点＋ロック。最後の15秒は大乱戦！` : `One board for everyone. Answer a tile's sum to paint it, steal theirs with a harder one. A full line locks and scores +${TURF_LINE_BONUS}. The last 15 s are chaos!`;
   if (g === "turfteam") return ja ? "あかぐみ 対 しろぐみで盤をぬりあう。クラス対抗にぴったり！" : "Red vs White paint the same board. Made for class vs class!";
