@@ -145,98 +145,6 @@ const UI: Record<UiIconName, React.ReactNode> = {
   ),
 };
 
-/* ---------- quick-game tiles ----------
-   One small scene per game, drawn on the game's own colour. Falls back to the
-   emoji for a game that has no drawing yet. */
-export function GameArt({ id, fallback }: { id: string; fallback: string }) {
-  const art = GAME[id];
-  if (!art) return <span className="game-art-emoji">{fallback}</span>;
-  return (
-    <svg className="game-art" viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true">
-      {art}
-    </svg>
-  );
-}
-
-const num = (x: number, y: number, t: string, size = 11, fill = O) => (
-  <text x={x} y={y} textAnchor="middle" fontFamily="'Baloo 2',system-ui,sans-serif" fontWeight="900" fontSize={size} fill={fill}>{t}</text>
-);
-
-const GAME: Record<string, React.ReactNode> = {
-  /* a shop front with a striped awning */
-  konbini: (
-    <>
-      <rect x="8" y="17" width="32" height="23" rx="2" fill="#fff" {...s} />
-      <path d="M6 10h36l-2 9H8z" fill="#3cbf74" {...s} />
-      <path d="M14 10l-1 9M22 10v9M30 10l1 9" stroke="#fff" strokeWidth="3" />
-      <path d="M6 10h36l-2 9H8z" fill="none" {...s} />
-      <rect x="12" y="24" width="10" height="16" fill="#9be3ff" {...s} />
-      <rect x="26" y="24" width="10" height="8" rx="1" fill="#ffcf5a" {...s} />
-      {num(31, 31, "¥", 8)}
-      <path d="M14 26.5l3-2" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
-    </>
-  ),
-  crossword: (
-    <>
-      {[[8, 8, "#fff"], [20, 8, "#ffd34d"], [32, 8, "#fff"], [8, 20, "#ffd34d"], [20, 20, "#fff"], [8, 32, "#fff"], [32, 20, "#c8b6ff"], [32, 32, "#fff"]].map(([x, y, f], i) => (
-        <rect key={i} x={x as number} y={y as number} width="10" height="10" rx="2.5" fill={f as string} {...s} strokeWidth="1.6" />
-      ))}
-      {num(13, 16.5, "3", 9)}{num(37, 16.5, "5", 9)}{num(25, 28.5, "8", 9)}{num(13, 40.5, "4", 9)}{num(37, 40.5, "?", 9, "#7a58c0")}
-    </>
-  ),
-  /* a balance tipping to the heavier side */
-  memory: (
-    <>
-      <rect x="6" y="11" width="18" height="26" rx="4" fill="#ff7a59" {...s} transform="rotate(-10 15 24)" />
-      <path d="M11 17l8 12M19 17l-8 12" stroke="#fff" strokeWidth="1.4" opacity=".55" transform="rotate(-10 15 24)" />
-      <rect x="22" y="9" width="18" height="26" rx="4" fill="#fff" {...s} transform="rotate(8 31 22)" />
-      {num(31, 27, "7", 15, "#ff5a6e")}
-    </>
-  ),
-  sprint: (
-    <>
-      <path d="M9 39l9-25M20 39l8-25M31 39l9-25" stroke="#e9c77b" strokeWidth="4.5" strokeLinecap="round" />
-      <path d="M9 39l9-25M20 39l8-25M31 39l9-25" stroke={O} strokeWidth="1" strokeLinecap="round" opacity=".35" />
-      <circle cx="18" cy="12.5" r="3.2" fill="#ff5a3d" {...s} strokeWidth="1.4" />
-      <circle cx="28" cy="12.5" r="3.2" fill="#ff5a3d" {...s} strokeWidth="1.4" />
-      <path d="M40 4c2 2.5 3.5 4 3.5 6.5a3.5 3.5 0 0 1-7 0c0-1.3.6-2 1.3-2.8.3.9.7 1.3 1.2 1.5 0-1.8.4-3.4 1-5.2z" fill="#ffb02e" {...s} strokeWidth="1.4" />
-      <circle cx="40" cy="12.5" r="3.2" fill="#ff5a3d" {...s} strokeWidth="1.4" />
-    </>
-  ),
-  digitsum: (
-    <>
-      <circle cx="24" cy="24" r="17" fill="#fff" {...s} />
-      <circle cx="24" cy="24" r="11.5" fill="#ffc83a" {...s} />
-      {num(24, 30, "9", 17)}
-      <path d="M8 13a18 18 0 0 1 8-6" fill="none" stroke="#ff5a6e" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M13.5 5.5l2.8 1.6-1.4 3" fill="none" stroke="#ff5a6e" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M17 18a8 8 0 0 1 4-3" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
-    </>
-  ),
-  match: (
-    <>
-      <rect x="4" y="12" width="20" height="24" rx="4" fill="#5ab8ff" {...s} />
-      {num(14, 28, "3+4", 9, "#fff")}
-      <rect x="27" y="12" width="17" height="24" rx="4" fill="#fff" {...s} />
-      {num(35.5, 30, "7", 15)}
-      <path d="M21 8c3-3 6-3 9 0" fill="none" stroke="#ff5a6e" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M22 41l3-3 3 3" fill="none" stroke="#3cbf74" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </>
-  ),
-  pop: (
-    <>
-      <path d="M17 31c0 4 4 5 2 11M32 30c0 4-3 6-1 12" fill="none" stroke={O} strokeWidth="1.3" />
-      <ellipse cx="16" cy="19" rx="10" ry="12" fill="#ff5a6e" {...s} />
-      <path d="M14.5 31h3l-1.5-2z" fill="#ff5a6e" {...s} strokeWidth="1.4" />
-      <ellipse cx="32" cy="18" rx="9" ry="11" fill="#ffc83a" {...s} />
-      <path d="M30.5 29h3L32 27z" fill="#ffc83a" {...s} strokeWidth="1.4" />
-      {num(16, 23, "8", 13, "#fff")}{num(32, 22, "5", 12)}
-      <path d="M10.5 13a6 6 0 0 1 3-3.5M27.5 12.5a5 5 0 0 1 2.5-3" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".8" />
-    </>
-  ),
-};
-
-
 /* ---------- ninja league badges ----------
    A round badge in the league's colour with its sign: a sprout (Rookie), a
    wind swirl (Wind), a lightning bolt (Thunder), a flame (Legend). Drawn, so
@@ -269,4 +177,19 @@ export function LeagueBadge({ tier, size = "1.2em" }: { tier: number; size?: str
       <path d="M8 10.5a9 9 0 0 1 4-4" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" opacity=".6" />
     </svg>
   );
+}
+
+
+/* ---------- rendered art ----------
+   Lit 3D pictures (public/games/cards, public/games/sprites), made in Blender
+   by the scripts in scripts/art. */
+export function CardArt({ id }: { id: string }) {
+  return (
+    <span className="card-art" aria-hidden="true">
+      <img src={`/games/cards/${id}.webp`} alt="" width={720} height={540} loading="lazy" decoding="async" draggable={false} />
+    </span>
+  );
+}
+export function Sprite({ id, className = "" }: { id: string; className?: string }) {
+  return <img className={`sprite ${className}`} src={`/games/sprites/${id}.webp`} alt="" draggable={false} />;
 }

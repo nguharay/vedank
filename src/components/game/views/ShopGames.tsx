@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
-import { Mascot } from "../Mascot";
+import { Sprite } from "../Art";
 import { Person, type PersonMood } from "../Person";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
@@ -239,7 +239,7 @@ export function SushiShop({ lang, sound, celebrate, autoStart }: Props) {
             <span>{levelUp.text}</span>
           </div>
         )}
-        <div className="sushi-chef" aria-hidden="true"><Mascot animated={false} /><span>{ja ? "いらっしゃい！" : "Irasshai!"}</span></div>
+        <div className="sushi-chef" aria-hidden="true"><Sprite id="hero" /><span>{ja ? "いらっしゃい！" : "Irasshai!"}</span></div>
 
         {phase === "ready" && (
           <div className="rg-card">
@@ -494,7 +494,7 @@ export function CastleDefense({ lang, sound, celebrate, autoStart }: Props) {
         </div>
         <div className="castle-keep" aria-hidden="true">
           <span className="castle-emoji">🏯</span>
-          <span className="castle-archer"><Mascot animated={false} mood="excited" /></span>
+          <span className="castle-archer"><Sprite id="hero" /></span>
         </div>
         <div className="castle-road" ref={roadRef}>
           {foes.map((f) => (

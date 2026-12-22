@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
-import { Mascot } from "../Mascot";
+import { Sprite } from "../Art";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
 import { buildNinjaWave, NINJA_WAVES_PER_TIER } from "@/lib/game/minigames";
@@ -46,6 +46,9 @@ type Wave = { id: number; prompt: string; answer: number; pending: number };
 /* Only called from handlers and frames, never during render. */
 const clock = () => performance.now();
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+/* the rendered picture for each sign (public/games/sprites) */
+const FRUIT_ART: Record<string, string> = { "🍉": "watermelon", "🍊": "orange", "🍎": "apple", "🍐": "pear", "🍑": "peach", "🥝": "kiwi", "🍋": "lemon", "🍇": "grapes", "💣": "bomb" };
+const fruitArt = (emoji: string) => FRUIT_ART[emoji] ?? "orange";
 const pickFruit = () => FRUITS[Math.floor(Math.random() * FRUITS.length)];
 
 export function NinjaSlice({ lang, sound, celebrate }: Props) {
@@ -304,7 +307,7 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
         {fruits.map((f) => (
           <div key={f.id} className={`ninja-fruit${f.sliced ? " sliced" : ""}${f.bomb ? " bomb" : ""}`}
             ref={(el) => { if (el) fruitEls.current.set(f.id, el); else fruitEls.current.delete(f.id); }}>
-            <span className="ninja-emoji">{f.emoji}</span>
+            <Sprite id={fruitArt(f.emoji)} className="ninja-emoji" />
             {!f.bomb && <span className="ninja-num mono">{fmt(f.value ?? 0)}</span>}
           </div>
         ))}
@@ -312,8 +315,8 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
           <div key={e.k} className={`slice-fx ${e.kind}`} style={{ left: e.x, top: e.y, ["--ang" as string]: `${e.ang}deg`, ["--juice" as string]: e.color }} aria-hidden="true">
             {e.kind === "cut" ? (
               <>
-                <span className="half top"><span>{e.emoji}</span></span>
-                <span className="half bottom"><span>{e.emoji}</span></span>
+                <span className="half top"><Sprite id={`${fruitArt(e.emoji)}-cut`} /></span>
+                <span className="half bottom"><Sprite id={`${fruitArt(e.emoji)}-cut`} /></span>
                 {Array.from({ length: 8 }, (_, i) => <i key={i} className={`drop d${i}`} />)}
                 {Array.from({ length: 6 }, (_, i) => <b key={i} className={`spark s${i}`} />)}
               </>
@@ -326,15 +329,15 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
         <svg className="ninja-trail" aria-hidden="true"><polyline className="glow" ref={trailGlowRef} points="" /><polyline ref={trailRef} points="" /></svg>
         {pop && <span key={pop.k} className={`ninja-pop ${pop.cls}`} style={{ left: pop.x, top: pop.y }}>{pop.text}</span>}
         {tierBanner && <div key={tierBanner} className="sushi-levelup"><b>{ja ? `レベル ${tierBanner}！` : `Level ${tierBanner}!`}</b><span>{ja ? "計算がむずかしくなる！" : "Harder sums!"}</span></div>}
-        <span className="ninja-sensei" aria-hidden="true"><Mascot animated={phase === "play"} mood="excited" /><em>{ja ? "きみ" : "YOU"}</em></span>
+        <span className="ninja-sensei" aria-hidden="true"><Sprite id="hero" /><em>{ja ? "きみ" : "YOU"}</em></span>
 
         {phase === "demo" && (
           <div className="ninja-demo" aria-live="polite">
             <div className="ninja-q mono demo">5 − 2 = ?</div>
-            <div className="demo-fruit f1"><span className="ninja-emoji">🍊</span><span className="ninja-num mono">7</span></div>
-            <div className="demo-fruit f2"><span className="ninja-emoji demo-cut">🍉</span><span className="ninja-num mono demo-cut">3</span></div>
-            <div className="demo-fruit f3"><span className="ninja-emoji">💣</span></div>
-            <div className="demo-fruit f4"><span className="ninja-emoji">🍎</span><span className="ninja-num mono">9</span></div>
+            <div className="demo-fruit f1"><Sprite id={fruitArt("🍊")} className="ninja-emoji" /><span className="ninja-num mono">7</span></div>
+            <div className="demo-fruit f2"><Sprite id={fruitArt("🍉")} className="ninja-emoji demo-cut" /><span className="ninja-num mono demo-cut">3</span></div>
+            <div className="demo-fruit f3"><Sprite id={fruitArt("💣")} className="ninja-emoji" /></div>
+            <div className="demo-fruit f4"><Sprite id={fruitArt("🍎")} className="ninja-emoji" /><span className="ninja-num mono">9</span></div>
             <span className="demo-trail" aria-hidden="true" />
             <span className="demo-finger" aria-hidden="true">👆</span>
             <span className="demo-pop">+10</span>

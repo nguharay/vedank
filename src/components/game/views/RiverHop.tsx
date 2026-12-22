@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
+import { Sprite } from "../Art";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
 import { castleQuestion } from "@/lib/game/minigames";
@@ -269,7 +270,7 @@ export function RiverHop({ lang, sound, celebrate, autoStart, onFriends }: Props
         {[0, 1, 2].map((i) => (
           <button key={i} className={`river-flower${goal[i] !== null && ahead >= LANES ? " live" : ""}`} style={{ left: goalAt(i, box.w) - 30, top: laneAt(LANES, box.h) - 26 }}
             onPointerDown={(e) => { e.preventDefault(); tryHop({ lane: LANES, padId: null, x: goalX(i) }, goal[i]); }} aria-label={goal[i] !== null ? String(goal[i]) : undefined}>
-            <span className="river-flower-art" />
+            <Sprite id="lotus" className="river-flower-art" />
             {goal[i] !== null && ahead >= LANES && <span className="river-num mono">{fmt(goal[i]!)}</span>}
           </button>
         ))}
@@ -279,24 +280,13 @@ export function RiverHop({ lang, sound, celebrate, autoStart, onFriends }: Props
             ref={(el) => { if (el) padEls.current.set(p.id, el); else padEls.current.delete(p.id); }}
             onPointerDown={(e) => { e.preventDefault(); const live = s.current.pads.find((x) => x.id === p.id)!; tryHop({ lane: p.lane, padId: p.id, x: 0 }, live.value, live); }}
             aria-label={p.value !== null ? String(p.value) : undefined}>
-            <svg className="river-pad-art" viewBox="0 0 76 56" aria-hidden="true">
-              <path d="M38 4 C60 4 74 16 74 28 C74 42 58 52 38 52 C18 52 2 42 2 28 C2 16 14 6 30 4 L38 28Z" fill="#5cbf5a" stroke="#1d4a2a" strokeWidth="3" strokeLinejoin="round" />
-              <path d="M38 28 L20 16 M38 28 L56 14 M38 28 L60 38 M38 28 L16 40" stroke="#3f9a43" strokeWidth="2" fill="none" />
-            </svg>
+            <Sprite id="pad" className="river-pad-art" />
             {p.lane === ahead && p.value !== null && <span className="river-num mono">{fmt(p.value)}</span>}
           </button>
         ))}
 
         <div className="river-frog" ref={frogEl} aria-hidden="true">
-          <svg viewBox="0 0 52 52" width="52" height="52">
-            <ellipse cx="26" cy="32" rx="19" ry="15" fill="#7ed957" stroke="#1d4a2a" strokeWidth="3" />
-            <path d="M8 40 Q2 46 10 48 M44 40 Q50 46 42 48" stroke="#1d4a2a" strokeWidth="3" fill="#7ed957" strokeLinecap="round" />
-            <circle cx="16" cy="17" r="8" fill="#7ed957" stroke="#1d4a2a" strokeWidth="3" /><circle cx="36" cy="17" r="8" fill="#7ed957" stroke="#1d4a2a" strokeWidth="3" />
-            <circle cx="16" cy="16" r="4" fill="#fff" /><circle cx="36" cy="16" r="4" fill="#fff" />
-            <circle cx="17" cy="16" r="2.2" fill="#1d1b33" /><circle cx="37" cy="16" r="2.2" fill="#1d1b33" />
-            <path d="M17 34 Q26 41 35 34" stroke="#1d4a2a" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-            <circle cx="12" cy="31" r="2.6" fill="#ff9aa8" opacity=".8" /><circle cx="40" cy="31" r="2.6" fill="#ff9aa8" opacity=".8" />
-          </svg>
+          <Sprite id="frog" />
         </div>
 
         {splash && <span key={splash.k} className="river-splash" style={{ left: splash.x, top: splash.y }} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ ["--a" as string]: `${i * 45}deg` }} />)}</span>}
