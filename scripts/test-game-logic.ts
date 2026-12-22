@@ -6,6 +6,7 @@ import {
   evalEquation,
   slotsFor,
 } from "../src/lib/game/matchstick";
+import { crownsFor } from "../src/lib/game/rankLeague";
 
 function digitSumFn(n: number) {
   return n % 9;   /* the lesson writes 9 as 0 */
@@ -92,6 +93,17 @@ for (const pz of PUZZLES) {
   glyphs[to.gi].active[to.slot] = true;
   const eq = currentEquationText(glyphs);
   console.log(pz.id, eq.text, "valid=" + eq.valid, "true=" + (eq.valid && evalEquation(eq.parts)));
+}
+
+/* 👑 every finished player is crowned, whatever misses are waiting */
+{
+  const P = (userId: string, topics: number) => ({ userId, topics });
+  const misses = (m: Record<string, number>) => (id: string) => m[id] ?? 0;
+  const is = (what: string, got: string[], want: string[]) => { if (got.join() !== want.join()) fails.push(`crown: ${what}: got [${got}] want [${want}]`); };
+  is("finished with misses keeps it", crownsFor([P("a", 30), P("b", 29)], 30, misses({ a: 12 })), ["a"]);
+  is("everyone finished gets one", crownsFor([P("a", 30), P("b", 30), P("c", 4)], 30, misses({ b: 3 })), ["a", "b"]);
+  is("nobody finished: top player with no misses", crownsFor([P("a", 20), P("b", 9)], 30, misses({ a: 1 })), ["b"]);
+  is("no players", crownsFor([], 30, misses({})), []);
 }
 
 /* Report the verdict in the exit code too. This printed "fails N" and then

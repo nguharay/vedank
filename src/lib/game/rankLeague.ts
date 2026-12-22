@@ -29,6 +29,18 @@ export function leagueAt(position: number, total: number): number {
   return 0;
 }
 
+/* 👑 Everyone who has finished every lesson (all 5 stages of every topic)
+   wears the crown, however many they are. Misses waiting in "Fix Your Misses"
+   never take it away: they come round again for review, so a finished player
+   would keep losing it. While nobody has finished yet, it goes to the
+   highest-ranked player with no misses waiting. `ranked` is best first. */
+export function crownsFor(ranked: { userId: string; topics: number }[], topicsTotal: number, missesOf: (userId: string) => number): string[] {
+  const finished = ranked.filter((e) => e.topics >= topicsTotal).map((e) => e.userId);
+  if (finished.length) return finished;
+  const first = ranked.find((e) => missesOf(e.userId) === 0);
+  return first ? [first.userId] : [];
+}
+
 /* Badges for topics finished (every stage of a topic cleared), shown by the
    name on the League. Best first; the last one is every topic. */
 export type TopicBadge = { at: number; emoji: string; name: string; nameJa: string };

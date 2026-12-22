@@ -1,11 +1,12 @@
-/* The League champion's crown, for whoever is #1. Drawn by hand like the
+/* The League champion's crown, for everyone who has
+   finished every lesson. Drawn by hand like the
    Daily Challenge crown, but a grander kind: five tall gold points over a
    purple velvet cap, pearls on the tips and a jewelled band. */
 export function LeagueCrown({ ja }: { ja: boolean }) {
   const points = "M3.6 16 L2.4 7.2 L5.6 11.2 L7.4 4.6 L10.1 10.4 L12.5 2.4 L14.9 10.4 L17.6 4.6 L19.4 11.2 L22.6 7.2 L21.4 16 Z";
   const band = "M3.4 15.6 Q12.5 14 21.6 15.6 L21.2 21.4 Q12.5 22.8 3.8 21.4 Z";
   return (
-    <svg className="lb-crown" viewBox="0 0 25 24" width="25" height="24" role="img" aria-label={ja ? "王冠：リーグ1位" : "Crown: #1 in the League"}>
+    <svg className="lb-crown" viewBox="0 0 25 24" width="25" height="24" role="img" aria-label={ja ? "王冠：ぜんぶのレッスンをクリア" : "Crown: every lesson cleared"}>
       <path d="M4.4 15.4 Q4.6 6.8 12.5 6.4 Q20.4 6.8 20.6 15.4 Z" fill="#8A4FD8" stroke="#1d1b33" strokeWidth="1" strokeLinejoin="round" />
       <path d={points} fill="#FFC83D" stroke="#1d1b33" strokeWidth="1.3" strokeLinejoin="round" />
       <path d={points} fill="none" stroke="#1d1b33" strokeWidth=".6" opacity=".4" transform="translate(.4 .3) rotate(-1.2 12 10)" />
