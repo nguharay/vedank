@@ -1,10 +1,11 @@
 "use client";
 
-/* 🎵 Christmas music for the season, two songs that take turns each time
-   the music starts: the whole of "Jingle Bells" (traditional, 1857) on soft
-   bells and a little bass, and "We Wish You a Merry Christmas" (traditional)
-   as an Indian instrumental on sitar, tanpura and tabla. The browser plays them
-   itself, so there is no audio file to download. On by default on the menus: browsers allow no
+/* 🎵 Christmas music for the season: the whole of "Jingle Bells"
+   (traditional, 1857) on soft bells and a little bass, taking turns with
+   three gentle versions of "We Wish You a Merry Christmas" (traditional): on
+   a bamboo flute, as a music-box lullaby, and on a santoor with quiet tabla.
+   When one ends the next begins. The browser plays them itself, so there is
+   no audio file to download. On by default on the menus: browsers allow no
    sound before the first tap, so it starts on that tap. Turning it off lasts
    for this visit; the app's own sound switch is always respected. It keeps
    playing in the games (a little softer, under their sounds), but not in
@@ -54,7 +55,7 @@ const LOOP_BEATS = SONG_BEATS + 4;
 
 /* every sound in the song, in time order; played a little ahead as it goes,
    so only a second or so of notes exists at once */
-type Ev = { beat: number; kind: "bell" | "bass" | "jingle" | "sitar" | "tanpura" | "tabla"; f: number; len: number };
+type Ev = { beat: number; kind: "bell" | "bass" | "jingle" | "tune" | "under" | "drone" | "tabla"; f: number; len: number };
 const JINGLE_EVENTS: Ev[] = (() => {
   const ev: Ev[] = [];
   let b = 0;
@@ -68,9 +69,8 @@ const JINGLE_EVENTS: Ev[] = (() => {
   return ev.sort((x, y) => x.beat - y.beat);
 })();
 
-/* the second song: "We Wish You a Merry Christmas" (a traditional carol) as
-   an Indian instrumental: the tune on a sitar, a tanpura drone, and tabla in
-   dadra taal, a six-beat cycle that fits the carol's three-beat bars.
+/* the second song: "We Wish You a Merry Christmas" (a traditional carol) over
+   a slow drone, with a six-beat tabla cycle (dadra) in the santoor version.
    WISH is the tune after its first "We" (16 bars of 3 beats). */
 const WISH: Line = [
   ["C5", 1], ["C5", 0.5], ["D5", 0.5], ["C5", 0.5], ["B4", 0.5], ["A4", 1], ["A4", 1], ["A4", 1],
@@ -85,44 +85,59 @@ const WISH: Line = [
 const WISH_BEATS = 1 + WISH.reduce((n, [, l]) => n + l, 0);   /* "We" and the tune: 48, the last bar's third beat being the next "We" */
 /* dadra: dha dhi na | dha tu na (0 dha, 1 dhi, 2 na, 3 tu) */
 const DADRA = [0, 1, 2, 0, 3, 2];
-const INDIAN_EVENTS: Ev[] = (() => {
+/* two soft notes under each bar of the tune */
+const UNDER: [string, string][] = [
+  ["C4", "E4"], ["A3", "C4"], ["A3", "D4"], ["B3", "D4"], ["B3", "E4"], ["A3", "C4"], ["A3", "D4"], ["C4", "E4"],
+  ["C4", "E4"], ["B3", "D4"], ["A3", "C4"], ["B3", "D4"], ["C4", "E4"], ["B3", "D4"], ["A3", "D4"], ["C4", "E4"],
+];
+/* a little answer of its own between the two halves (8 bars) */
+const BETWEEN: Line = [
+  ["G4", 1], ["C5", 1], ["E5", 1], ["E5", 1], ["C5", 1], ["A4", 1], ["A4", 1], ["C5", 1], ["F5", 1], ["D5", 1], ["B4", 1], ["G4", 1],
+  ["E5", 1], ["D5", 1], ["C5", 1], ["C5", 1], ["B4", 1], ["A4", 1], ["A4", 1], ["B4", 1], ["D5", 1], ["B4", 2],
+];
+/* a cycle of drone; the tune, then again with notes under it; the answer;
+   the tune an octave down, then once more with notes under it. The first
+   "We" falls on the last beat of a cycle, so each bar starts with it. */
+const WISH_START = 5, SECOND = WISH_START + WISH_BEATS * 2 + 24;
+const WISH_TOTAL = SECOND + WISH_BEATS * 2 + 1;       /* 222 beats: 37 whole cycles */
+const WISH_EVENTS: Ev[] = (() => {
   const ev: Ev[] = [];
-  /* a cycle of drone and tabla first; "We" falls on the last beat of it,
-     so each bar of the tune starts with the tabla cycle */
-  const intro = 6;
-  let b = intro - 1;
-  for (let k = 0; k < 2; k++) {
-    ev.push({ beat: b, kind: "sitar", f: NOTE.G4, len: 1 }); b += 1;
-    for (const [n, len] of WISH) { ev.push({ beat: b, kind: "sitar", f: NOTE[n], len }); b += len; }
+  const line = (at: number, notes: Line, mul = 1) => {
+    let b = at;
+    for (const [n, len] of notes) { ev.push({ beat: b, kind: "tune", f: NOTE[n] * mul, len }); b += len; }
+  };
+  const under = (at: number) => UNDER.forEach(([x, y], bar) => {
+    ev.push({ beat: at + 1 + bar * 3, kind: "under", f: NOTE[x], len: 2 }, { beat: at + 2 + bar * 3, kind: "under", f: NOTE[y], len: 2 });
+  });
+  const tune: Line = [["G4", 1], ...WISH];
+  line(WISH_START, tune);
+  line(WISH_START + WISH_BEATS, tune); under(WISH_START + WISH_BEATS);
+  line(WISH_START + WISH_BEATS * 2 + 1, BETWEEN);
+  line(SECOND, tune, 0.5);
+  line(SECOND + WISH_BEATS, tune); under(SECOND + WISH_BEATS);
+  for (let k = 0; k < WISH_TOTAL; k += 6) {
+    /* Pa, Sa, Sa, low Sa */
+    ev.push({ beat: k, kind: "drone", f: NOTE.G3, len: 3 }, { beat: k + 1.5, kind: "drone", f: NOTE.C4, len: 3 },
+      { beat: k + 3, kind: "drone", f: NOTE.C4, len: 3 }, { beat: k + 4.5, kind: "drone", f: NOTE.C3, len: 3 });
   }
-  const total = intro - 1 + WISH_BEATS * 2 + 1;
-  for (let k = 0; k < total; k += 6) {
-    /* tanpura: Pa, Sa, Sa, low Sa */
-    ev.push({ beat: k, kind: "tanpura", f: NOTE.G3, len: 3 }, { beat: k + 1.5, kind: "tanpura", f: NOTE.C4, len: 3 },
-      { beat: k + 3, kind: "tanpura", f: NOTE.C4, len: 3 }, { beat: k + 4.5, kind: "tanpura", f: NOTE.C3, len: 3 });
-  }
-  for (let k = 0; k < total; k++) ev.push({ beat: k, kind: "tabla", f: DADRA[k % 6], len: 0 });
+  for (let k = 0; k < WISH_TOTAL; k++) ev.push({ beat: k, kind: "tabla", f: DADRA[k % 6], len: 0 });
   return ev.sort((x, y) => x.beat - y.beat);
 })();
-/* 102 beats, 17 whole tabla cycles, so the loop never breaks the rhythm */
-const INDIAN_BEATS = 6 - 1 + WISH_BEATS * 2 + 1;
 
-/* the two songs take turns: each time the music starts, the other one */
-type Track = { events: Ev[]; loopBeats: number; beat: number };
-/* the Indian track is set aside for now (to come back later): set this to
-   true and the two songs take turns again */
-const INDIAN_ON = false;
-const TRACKS: Track[] = [
-  { events: JINGLE_EVENTS, loopBeats: LOOP_BEATS, beat: BEAT },
-  ...(INDIAN_ON ? [{ events: INDIAN_EVENTS, loopBeats: INDIAN_BEATS, beat: 0.36 }] : []),
-];
+/* the songs in turn, Jingle Bells between the gentle ones. `echo` is how
+   much of the room is heard. */
+type Voice = "bells" | "flute" | "box" | "santoor";
+type Track = { voice: Voice; events: Ev[]; loopBeats: number; beat: number; echo: number };
+const JINGLE: Track = { voice: "bells", events: JINGLE_EVENTS, loopBeats: LOOP_BEATS, beat: BEAT, echo: 0 };
+const wish = (voice: Voice, beat: number, echo: number): Track => ({ voice, events: WISH_EVENTS, loopBeats: WISH_TOTAL + 4, beat, echo });
+const TRACKS: Track[] = [JINGLE, wish("flute", 0.48, 0.3), JINGLE, wish("box", 0.5, 0.3), JINGLE, wish("santoor", 0.42, 0.22)];
 let track = 0, nextTrack = 0;
 
 /* "off" once the player stops it: for this visit only (sessionStorage), so
    every new visit starts with the music on again */
 const PREF_KEY = "sutraSprint.xmasMusic";
 const SOUND_KEY = "sutraSprint.soundOn";        /* the app's sound switch (useSound) */
-let ctx: AudioContext | null = null, master: GainNode | null = null;
+let ctx: AudioContext | null = null, master: GainNode | null = null, echo: GainNode | null = null;
 let armed = false;                              /* this screen wants music */
 let level = 0.22;                               /* softer in a game */
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -154,20 +169,50 @@ function jingle(c: AudioContext, out: AudioNode, t: number) {
   s.connect(hp); hp.connect(v); v.connect(out); s.start(t);
 }
 
-/* a plucked sitar: bright, a little buzz, sliding into the note (meend) */
-function sitar(c: AudioContext, out: AudioNode, f: number, t: number, len: number) {
-  const end = t + Math.max(0.9, len * 1.3);
-  const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 4;
-  lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(900, t + Math.min(0.8, len));
-  const v = c.createGain();
-  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(0.32, t + 0.005); v.gain.exponentialRampToValueAtTime(0.0001, end);
-  for (const [type, mul, g] of [["sawtooth", 1, 1], ["square", 2.003, 0.18]] as const) {
-    const o = c.createOscillator(), og = c.createGain();
-    o.type = type; og.gain.value = g;
-    o.frequency.setValueAtTime(f * mul * 0.97, t); o.frequency.exponentialRampToValueAtTime(f * mul, t + 0.07);
-    o.connect(og); og.connect(lp); o.start(t); o.stop(end + 0.05);
+/* one plain tone that swells in and dies away */
+function tone(c: AudioContext, out: AudioNode, type: OscillatorType, f: number, t: number, rise: number, g: number, dur: number) {
+  const o = c.createOscillator(), v = c.createGain();
+  o.type = type; o.frequency.value = f;
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + rise); v.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(v); v.connect(out); o.start(t); o.stop(t + dur + 0.05);
+}
+/* a bamboo flute: breathy sines, sliding in, with a slow waver */
+function flute(c: AudioContext, out: AudioNode, f: number, t: number, len: number, loud: number) {
+  const d = Math.max(0.35, len * 1.05), v = c.createGain(), end = t + d + 0.12;
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(0.16 * loud, t + 0.07);
+  v.gain.setValueAtTime(0.15 * loud, t + d * 0.7); v.gain.linearRampToValueAtTime(0, end); v.connect(out);
+  const wave = c.createOscillator(), depth = c.createGain();
+  wave.frequency.value = 4.8; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(f * 0.006, t + 0.35);
+  wave.connect(depth); wave.start(t); wave.stop(end);
+  for (const [mul, g] of [[1, 1], [2, 0.16], [3, 0.05]]) {
+    const o = c.createOscillator(), q = c.createGain();
+    q.gain.value = g; o.frequency.setValueAtTime(f * mul * 0.985, t); o.frequency.exponentialRampToValueAtTime(f * mul, t + 0.08);
+    depth.connect(o.frequency); o.connect(q); q.connect(v); o.start(t); o.stop(end);
   }
-  lp.connect(v); v.connect(out);
+}
+/* a music box */
+function box(c: AudioContext, out: AudioNode, f: number, t: number, loud: number) {
+  for (const [mul, g, d] of [[2, 0.2, 1.6], [4, 0.05, 0.8], [1, 0.12, 1.8], [8.1, 0.012, 0.2]]) tone(c, out, "sine", f * mul, t, 0.006, g * loud, d);
+}
+/* a santoor: struck strings, two to a note */
+function santoor(c: AudioContext, out: AudioNode, f: number, t: number, loud: number) {
+  for (const [mul, g, d] of [[1, 0.24, 1.5], [1.003, 0.12, 1.3], [2, 0.07, 0.8], [3, 0.04, 0.4]]) tone(c, out, "triangle", f * mul, t, 0.004, g * loud, d);
+}
+/* the hum under the lullaby */
+function hum(c: AudioContext, out: AudioNode, f: number, t: number, len: number) {
+  for (const [mul, g] of [[1, 0.07], [1.004, 0.05], [2, 0.02]]) tone(c, out, "sine", f * mul, t, 0.5, g, len * 1.5);
+}
+/* a soft room around the gentle versions, made once */
+let room: AudioBuffer | null = null;
+function makeEcho(c: BaseAudioContext, from: AudioNode): GainNode {
+  if (!room) {
+    room = c.createBuffer(1, Math.floor(c.sampleRate * 1.8), c.sampleRate);
+    const d = room.getChannelData(0);
+    for (let i = 0, y = 0; i < d.length; i++) { y += 0.25 * (Math.random() * 2 - 1 - y); d[i] = y * Math.pow(1 - i / d.length, 3); }
+  }
+  const cv = c.createConvolver(), wet = c.createGain();
+  cv.buffer = room; wet.gain.value = 0; from.connect(cv); cv.connect(wet); wet.connect(c.destination);
+  return wet;
 }
 /* a tanpura string: soft and long */
 function tanpura(c: AudioContext, out: AudioNode, f: number, t: number, len: number) {
@@ -179,37 +224,47 @@ function tanpura(c: AudioContext, out: AudioNode, f: number, t: number, len: num
   }
 }
 /* tabla: the low bayan drum swoops down, the high dayan rings */
-function drum(c: AudioContext, out: AudioNode, t: number, f0: number, f1: number, g: number, dur: number, type: OscillatorType = "sine") {
+function drum(c: AudioContext, out: AudioNode, t: number, f0: number, f1: number, g: number, dur: number) {
   const o = c.createOscillator(), v = c.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
   v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + 0.004); v.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(v); v.connect(out); o.start(t); o.stop(t + dur + 0.02);
 }
 function tabla(c: AudioContext, out: AudioNode, stroke: number, t: number) {
-  if (stroke === 0 || stroke === 1) drum(c, out, t, 120, 70, 0.45, 0.38);            /* bayan */
-  if (stroke === 0 || stroke === 2) { drum(c, out, t, 540, 523, 0.22, 0.2); drum(c, out, t, 1600, 1500, 0.05, 0.03, "triangle"); }  /* na */
-  if (stroke === 1) drum(c, out, t, 420, 400, 0.14, 0.12);                            /* dhi */
-  if (stroke === 3) drum(c, out, t, 400, 392, 0.2, 0.32);                             /* tu: open ring */
+  /* played with the fingertips: a quiet pulse under the tune */
+  if (stroke === 0 || stroke === 1) drum(c, out, t, 105, 68, 0.2, 0.42);              /* bayan */
+  if (stroke === 0 || stroke === 2) drum(c, out, t, 530, 523, 0.06, 0.22);            /* na */
+  if (stroke === 1) drum(c, out, t, 400, 392, 0.05, 0.16);                            /* dhi */
+  if (stroke === 3) drum(c, out, t, 397, 392, 0.06, 0.34);                            /* tu: open ring */
 }
 
 let next = 0;                                   /* the next event to play */
-function play(c: AudioContext, out: AudioNode, e: Ev, t: number, beat: number) {
-  if (e.kind === "bell") bell(c, out, e.f, t, e.len * beat);
+function play(c: AudioContext, out: AudioNode, e: Ev, t: number, tr: Track) {
+  const len = e.len * tr.beat, loud = e.kind === "under" ? 0.4 : 1;
+  if (e.kind === "bell") bell(c, out, e.f, t, len);
   else if (e.kind === "bass") bass(c, out, e.f, t);
   else if (e.kind === "jingle") jingle(c, out, t);
-  else if (e.kind === "sitar") sitar(c, out, e.f, t, e.len * beat);
-  else if (e.kind === "tanpura") tanpura(c, out, e.f, t, e.len * beat);
-  else tabla(c, out, e.f, t);
+  else if (e.kind === "tabla") { if (tr.voice === "santoor") tabla(c, out, e.f, t); }
+  else if (e.kind === "drone") { if (tr.voice === "box") hum(c, out, e.f, t, len); else tanpura(c, out, e.f, t, len); }
+  else if (tr.voice === "flute") flute(c, out, e.f, t, len, loud);
+  else if (tr.voice === "box") box(c, out, e.f, t, loud);
+  else santoor(c, out, e.f, t, loud);
 }
 function pump() {
   if (!ctx || !master) return;
   const until = ctx.currentTime + 1.2;
-  const tr = TRACKS[track];
   for (;;) {
-    if (next >= tr.events.length) { next = 0; loopAt += tr.loopBeats * tr.beat; }
+    let tr = TRACKS[track];
+    if (next >= tr.events.length) {
+      /* this song is over: on to the next one */
+      next = 0; loopAt += tr.loopBeats * tr.beat;
+      track = nextTrack; nextTrack = (track + 1) % TRACKS.length;
+      tr = TRACKS[track];
+      echo?.gain.setValueAtTime(tr.echo, Math.max(loopAt, ctx.currentTime));
+    }
     const e = tr.events[next], t = loopAt + e.beat * tr.beat;
     if (t > until) break;
-    if (t >= ctx.currentTime - 0.05) play(ctx, master, e, Math.max(t, ctx.currentTime), tr.beat);
+    if (t >= ctx.currentTime - 0.05) play(ctx, master, e, Math.max(t, ctx.currentTime), tr);
     next++;
   }
 }
@@ -258,7 +313,9 @@ export function startXmasMusic() {
   if (!ctx) { ctx = new Ctor(); }
   if (ctx.state === "suspended") void ctx.resume();
   master = ctx.createGain(); master.gain.value = level; master.connect(ctx.destination);
+  echo = makeEcho(ctx, master);
   track = nextTrack; nextTrack = (track + 1) % TRACKS.length;
+  echo.gain.value = TRACKS[track].echo;
   loopAt = ctx.currentTime + 0.1; next = 0;
   pump();
   timer = setInterval(pump, 250);
@@ -268,8 +325,8 @@ export function startXmasMusic() {
 export function stopXmasMusic() {
   if (timer) clearInterval(timer);
   timer = null;
-  if (master && ctx) { const m = master; m.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => m.disconnect(), 400); }
-  master = null;
+  if (master && ctx) { const m = master, w = echo; m.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => m.disconnect(), 400); setTimeout(() => w?.disconnect(), 2500); }
+  master = null; echo = null;
   listeners.forEach((f) => f(false));
 }
 
