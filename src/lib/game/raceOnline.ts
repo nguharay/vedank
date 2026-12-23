@@ -3,7 +3,7 @@ import { eq, lt, and, sql as raw } from "drizzle-orm";
 import { getDb } from "@/db";
 import { raceRooms, users } from "@/db/schema";
 import { roomCode, normaliseRoomCode } from "./ttt";
-import { raceQuestion, RACE_GOAL, RACE_ROOM_MAX } from "./minigames";
+import { raceQuestion, roomLevel, type RoomLevel, RACE_GOAL, RACE_ROOM_MAX } from "./minigames";
 
 /* Online Math Race: 2–50 friends in one room, same sums, first to RACE_GOAL.
 
@@ -18,7 +18,7 @@ const COUNTDOWN_MS = 3500;
 const RACE_TIMEOUT_MS = 180_000;
 
 type Player = { name: string; done: number; finishMs: number | null; joinedAt: number };
-type State = { seed: number; startAt: number | null; round: number; players: Record<string, Player> };
+type State = { seed: number; startAt: number | null; round: number; players: Record<string, Player>; level?: RoomLevel };
 type Row = typeof raceRooms.$inferSelect;
 
 export type RaceStatus = "lobby" | "countdown" | "racing" | "done";
@@ -30,6 +30,7 @@ export type RaceRoomView = {
   now: number;              /* server clock, so the client can line its countdown up */
   startAt: number | null;
   seed: number;
+  level: RoomLevel;           /* the mode: how hard the sums are */
   round: number;
   goal: number;
   players: { key: string; name: string; done: number; finishMs: number | null; me: boolean; host: boolean }[];
@@ -52,7 +53,7 @@ function view(row: Row, userId: string): RaceRoomView {
     .map(([id, p], i) => ({ key: `p${i}`, name: p.name, done: p.done, finishMs: p.finishMs, me: id === userId, host: id === row.hostId }));
   return {
     code: row.code, status: statusOf(st, now), isHost: row.hostId === userId, inRoom: userId in st.players,
-    now, startAt: st.startAt, seed: st.seed, round: st.round, goal: RACE_GOAL, players,
+    now, startAt: st.startAt, seed: st.seed, level: roomLevel(st.level), round: st.round, goal: RACE_GOAL, players,
   };
 }
 
@@ -68,7 +69,7 @@ async function load(code: string): Promise<Row | null> {
   return row ?? null;
 }
 
-export async function createRaceRoom(userId: string): Promise<RaceRoomView> {
+export async function createRaceRoom(userId: string, level?: unknown): Promise<RaceRoomView> {
   const db = getDb();
   /* Sweep rooms older than a day so the table never grows. */
   await db.delete(raceRooms).where(lt(raceRooms.createdAt, new Date(Date.now() - 86400_000)));
@@ -76,7 +77,7 @@ export async function createRaceRoom(userId: string): Promise<RaceRoomView> {
   for (let tries = 0; tries < 10; tries++) {
     const code = roomCode();
     try {
-      const state: State = { seed: newSeed(), startAt: null, round: 0, players: { [userId]: me } };
+      const state: State = { seed: newSeed(), startAt: null, round: 0, players: { [userId]: me }, level: roomLevel(level) };
       const [row] = await db.insert(raceRooms).values({ code, hostId: userId, state }).returning();
       return view(row, userId);
     } catch { /* code collision: try another */ }
@@ -121,7 +122,7 @@ export async function getRaceRoom(userId: string, code: string): Promise<RaceRoo
 
 /* Host only: start from the lobby, or run it back once a race is over.
    Everyone's progress resets and a new seed gives new sums. */
-export async function startRaceRoom(userId: string, code: string): Promise<RaceRoomView | { error: string }> {
+export async function startRaceRoom(userId: string, code: string, level?: unknown): Promise<RaceRoomView | { error: string }> {
   const row = await load(code);
   if (!row) return { error: "No such room." };
   if (row.hostId !== userId) return { error: "Only the host can start." };
@@ -131,7 +132,7 @@ export async function startRaceRoom(userId: string, code: string): Promise<RaceR
   if (Object.keys(st.players).length < 2) return { error: "Wait for a friend to join." };
   const players: Record<string, Player> = {};
   for (const [id, p] of Object.entries(st.players)) players[id] = { ...p, done: 0, finishMs: null };
-  const next: State = { seed: newSeed(), startAt: Date.now() + COUNTDOWN_MS, round: st.round + 1, players };
+  const next: State = { seed: newSeed(), startAt: Date.now() + COUNTDOWN_MS, round: st.round + 1, players, level: level === undefined ? roomLevel(st.level) : roomLevel(level) };
   const [saved] = await getDb().update(raceRooms).set({ state: next, updatedAt: new Date() })
     .where(and(eq(raceRooms.code, row.code), eq(raceRooms.hostId, userId))).returning();
   return view(saved, userId);
@@ -149,7 +150,7 @@ export async function answerRaceRoom(userId: string, code: string, idx: number, 
   const now = Date.now();
   if (statusOf(st, now) !== "racing") return view(row, userId);
   if (me.done !== idx || idx >= RACE_GOAL) return view(row, userId);
-  if (raceQuestion(st.seed, idx).answer !== answer) return { error: "wrong" };
+  if (raceQuestion(st.seed, idx, roomLevel(st.level)).answer !== answer) return { error: "wrong" };
   const done = idx + 1;
   const finish = done >= RACE_GOAL ? now - (st.startAt ?? now) : null;
   await getDb().execute(raw`

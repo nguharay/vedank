@@ -4,7 +4,8 @@ import { getDb } from "@/db";
 import { partyRooms, raceRooms, tttRooms, users } from "@/db/schema";
 import { roomCode, normaliseRoomCode } from "./ttt";
 import {
-  PARTY_GAMES, PARTY_ROOM_MAX, PARTY_COUNTDOWN_MS, BUZZ_QS, BUZZ_Q_MS, BUZZ_GAP_MS,
+  PARTY_GAMES, PARTY_ROOM_MAX, PARTY_COUNTDOWN_MS, BUZZ_QS, BUZZ_GAP_MS,
+  levelOf, buzzMs, targetTime, vaultTime,
   bingoCalls, bingoCard, bingoCalled, hasBingo,
   myPartyQuestion, buzzQuestion, partyStatus, buildPartyView, isRaceGame, RACE_GOAL,
   towerKey, towerVal, towerGain, towerPlayer,
@@ -12,6 +13,7 @@ import {
   TURF_SHIELD_MS, TURF_LOCK_MS,
   type PartyGame, type PartyPlayer, type PartyState, type PartyView,
 } from "./party";
+import { roomLevel } from "./minigames";
 import { targetInfo, targetPuzzle, tDecode, tRun, tAttemptStr, TARGET_MAX_TRIES } from "./target";
 import { vaultInfo, vaultMoveStr, VAULT_MAX_GUESSES } from "./vault";
 
@@ -62,7 +64,7 @@ async function settle(row: Row): Promise<Row> {
   const st = row.state as PartyState;
   if (st.game !== "buzz" || st.startAt === null || st.q >= BUZZ_QS) return row;
   const now = Date.now();
-  if (now < st.qAt + BUZZ_Q_MS) return row;
+  if (now < st.qAt + buzzMs(levelOf(st))) return row;
   const next: PartyState = { ...st, wins: [...st.wins.slice(0, st.q), null], q: st.q + 1, qAt: now + BUZZ_GAP_MS };
   const done = await getDb().execute(raw`
     update party_rooms set state = ${JSON.stringify(next)}::text::jsonb, updated_at = now()
@@ -71,7 +73,7 @@ async function settle(row: Row): Promise<Row> {
   return done.rows?.length ? { ...row, state: next } : ((await load(row.code)) ?? row);
 }
 
-export async function createPartyRoom(userId: string, game: PartyGame): Promise<PartyRoomView> {
+export async function createPartyRoom(userId: string, game: PartyGame, level?: unknown): Promise<PartyRoomView> {
   if (!PARTY_GAMES.includes(game)) game = "tug";
   const db = getDb();
   await db.delete(partyRooms).where(lt(partyRooms.createdAt, new Date(Date.now() - 86400_000)));
@@ -79,7 +81,7 @@ export async function createPartyRoom(userId: string, game: PartyGame): Promise<
   for (let tries = 0; tries < 10; tries++) {
     const code = roomCode();
     try {
-      const state: PartyState = { game, seed: newSeed(), startAt: null, round: 0, players: { [userId]: me }, q: 0, qAt: 0, wins: [], waves: {} };
+      const state: PartyState = { game, seed: newSeed(), startAt: null, round: 0, players: { [userId]: me }, q: 0, qAt: 0, wins: [], waves: {}, level: roomLevel(level) };
       const [row] = await db.insert(partyRooms).values({ code, hostId: userId, state }).returning();
       return view(row, userId);
     } catch { /* code collision: try another */ }
@@ -157,9 +159,9 @@ export async function startPartyRoom(userId: string, code: string): Promise<Part
   return view(saved, userId);
 }
 
-/* Host only: switch the room to another game (lobby or after a game). Same
+/* Host only: switch the room to another game or mode (lobby or after a game). Same
    room, same code, same players — the next game just waits for Start. */
-export async function switchPartyGame(userId: string, code: string, game: PartyGame): Promise<PartyRoomView | { error: string }> {
+export async function switchPartyGame(userId: string, code: string, game: PartyGame, level?: unknown): Promise<PartyRoomView | { error: string }> {
   if (!PARTY_GAMES.includes(game)) return { error: "No such game." };
   const row = await load(code);
   if (!row) return { error: "No such room." };
@@ -169,7 +171,7 @@ export async function switchPartyGame(userId: string, code: string, game: PartyG
   if (status === "countdown" || status === "playing") return { error: "The game is on." };
   const players: Record<string, PartyPlayer> = {};
   for (const [id, p] of Object.entries(st.players)) players[id] = { ...p, done: 0 };
-  const next: PartyState = { ...st, game, startAt: null, players, q: 0, qAt: 0, wins: [], waves: {} };
+  const next: PartyState = { ...st, game, level: level === undefined ? levelOf(st) : roomLevel(level), startAt: null, players, q: 0, qAt: 0, wins: [], waves: {} };
   const [saved] = await getDb().update(partyRooms).set({ state: next, updatedAt: new Date() })
     .where(and(eq(partyRooms.code, row.code), eq(partyRooms.hostId, userId))).returning();
   return view(saved, userId);
@@ -191,7 +193,7 @@ export async function answerPartyRoom(userId: string, code: string, idx: number,
 
   if (st.game === "buzz") {
     if (idx !== st.q || now < st.qAt) return view(row, userId);
-    if (buzzQuestion(st.seed, idx).answer !== answer) return { error: "wrong" };
+    if (buzzQuestion(st.seed, idx, levelOf(st)).answer !== answer) return { error: "wrong" };
     await db.execute(raw`
       update party_rooms
          set state = jsonb_set(jsonb_set(jsonb_set(state,
@@ -279,7 +281,7 @@ export async function answerPartyRoom(userId: string, code: string, idx: number,
          and (state->'players'->(${userId}::text)->>'done')::int = ${mask}::int`);
   } else {
     if (me.done !== idx) return view(row, userId);
-    if (myPartyQuestion(st.game, st.seed, me.slot, idx).answer !== answer) {
+    if (myPartyQuestion(st.game, st.seed, me.slot, idx, levelOf(st)).answer !== answer) {
       /* tower: a slip earns a wrecking ball and ends the streak */
       if (st.game === "tower") {
         await db.execute(bumpSql(row.code, st.round, towerKey("w", userId), 1));
@@ -348,7 +350,7 @@ export async function targetPartyRoom(userId: string, code: string, round: numbe
   const st = row.state as PartyState;
   if (st.game !== "target" || !(userId in st.players) || st.startAt === null) return { error: "Not in this game." };
   const now = Date.now();
-  const info = targetInfo(st.seed, st.startAt, st.wins, now);
+  const info = targetInfo(st.seed, st.startAt, st.wins, now, targetTime(levelOf(st)));
   if (info.over || info.phase !== "play" || info.r !== round) return view(row, userId);
   const steps = tDecode(String(enc ?? ""));
   if (!steps || !tRun(targetPuzzle(st.seed, round).nums, steps)) return { error: "wrong" };
@@ -372,7 +374,7 @@ export async function vaultPartyRoom(userId: string, code: string, round: number
   if (st.game !== "vault" || !(userId in st.players) || st.startAt === null) return { error: "Not in this game." };
   if (kind !== "g" || !Number.isInteger(value) || value < 0 || value > 99_999) return { error: "wrong" };
   const now = Date.now();
-  const info = vaultInfo(st.seed, st.startAt, st.wins, now);
+  const info = vaultInfo(st.seed, st.startAt, st.wins, now, vaultTime(st));
   if (info.over || info.phase !== "play" || info.r !== round) return view(row, userId);
   if (st.wins.filter((w) => w?.startsWith(`g|${round}|${userId}|`)).length >= VAULT_MAX_GUESSES) return view(row, userId);
   await getDb().execute(raw`

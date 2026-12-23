@@ -198,17 +198,19 @@ function pointsFor(dist: number, target: number) {
   return f <= 0.01 ? 6 : f <= 0.05 ? 4 : f <= 0.1 ? 2 : 0;
 }
 
-export function targetInfo(seed: number, startAt: number, wins: (string | null)[], now: number): TargetInfo {
+/* `time` stretches the round clock (a room's mode) */
+export function targetInfo(seed: number, startAt: number, wins: (string | null)[], now: number, time = 1): TargetInfo {
+  const roundMs = TARGET_ROUND_MS * time;
   const all = tAttempts(seed, wins);
   const best: Record<string, TBest>[] = [];
   const total: Record<string, number> = {};
   let start = startAt;
   for (let r = 0; r < TARGET_ROUNDS; r++) {
     const pz = targetPuzzle(seed, r);
-    const mine = all.filter((a) => a.r === r && a.t >= start && a.t <= start + TARGET_ROUND_MS);
+    const mine = all.filter((a) => a.r === r && a.t >= start && a.t <= start + roundMs);
     const exact = mine.filter((a) => a.dist === 0).sort((a, b) => a.t - b.t);
     const hitAt = exact.length ? exact[0].t : null;
-    const endsAt = Math.min(start + TARGET_ROUND_MS, hitAt === null ? Infinity : hitAt + TARGET_GRACE_MS);
+    const endsAt = Math.min(start + roundMs, hitAt === null ? Infinity : hitAt + TARGET_GRACE_MS);
     const counted = mine.filter((a) => a.t <= endsAt);
     const b: Record<string, TBest> = {};
     for (const a of counted) {

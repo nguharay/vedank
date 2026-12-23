@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
+import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { track } from "@/lib/analytics";
 import { SITE_URL } from "@/lib/site";
 import { Sprite } from "../Art";
@@ -14,12 +15,12 @@ import {
 import type { RaceRoomView } from "@/lib/game/raceOnline";
 import { joinErrorText, roomLink } from "@/lib/game/party";
 import {
-  raceQuestion, RACE_ROOM_MAX,
+  raceQuestion, RACE_ROOM_MAX, type RoomLevel,
   buildChoiceRound, runnerWindowMs, runnerPoints, racePlace, raceLevel, rivalProgress, RACE_GOAL, RACE_LEVELS, type ChoiceRound,
 } from "@/lib/game/minigames";
 
 type Sound = ReturnType<typeof useSound>;
-type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void; autoStart?: boolean };
+type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void; };
 
 function readBest(key: string) {
   try { return Number(localStorage.getItem(key) || 0); } catch { return 0; }
@@ -73,8 +74,9 @@ const OBS_HALF = 20;
 
 type RunState = "approach" | "cleared" | "wrong" | "crashed";
 
-export function RunnerGame({ lang, sound, celebrate, autoStart }: Props) {
+export function RunnerGame({ lang, sound, celebrate }: Props) {
   const ja = lang === "ja";
+  const { speed, rate, at: speedAt, choose } = useSpeed("runner");
   const [phase, setPhase] = useState<"ready" | "run" | "over">("ready");
   const [round, setRound] = useState<ChoiceRound | null>(null);
   const [obs, setObs] = useState(OBSTACLES[0]);
@@ -115,7 +117,7 @@ export function RunnerGame({ lang, sound, celebrate, autoStart }: Props) {
     st.obsX = w + OBS_HALF + 10;
     st.state = "approach"; st.jumped = false;
     /* the answer window is the time the obstacle takes to reach him */
-    st.base = (st.obsX - boyX()) / (runnerWindowMs(st.streak) / 1000);
+    st.base = (st.obsX - boyX()) / (runnerWindowMs(st.streak) / rate.current / 1000);
     st.target = st.base;
     setRound(buildChoiceRound(st.streak));
     setObs(randomObstacle());
@@ -190,7 +192,7 @@ export function RunnerGame({ lang, sound, celebrate, autoStart }: Props) {
     const st = s.current;
     st.streak = 0; st.lives = 3; st.score = 0; st.over = false;
     setStreak(0); setLives(3); setScore(0); setNewBest(false);
-    setBest(readBest(RUNNER_KEY));
+    setBest(readBest(bestKeyAt(RUNNER_KEY, speedAt.current)));
     setPhase("run");
     spawn();
     st.v = st.base;
@@ -202,18 +204,14 @@ export function RunnerGame({ lang, sound, celebrate, autoStart }: Props) {
     stopAll();
     s.current.over = true;
     const sc = s.current.score;
-    const prev = readBest(RUNNER_KEY);
-    if (sc > prev) { writeBest(RUNNER_KEY, sc); setBest(sc); setNewBest(true); celebrate(); }
+    const prev = readBest(bestKeyAt(RUNNER_KEY, speedAt.current));
+    if (sc > prev) { writeBest(bestKeyAt(RUNNER_KEY, speedAt.current), sc); setBest(sc); setNewBest(true); celebrate(); }
     else setBest(prev);
     setPhase("over");
   }
 
-  /* opened from its "watch first" demo: skip the ready card */
-  useEffect(() => {
-    if (!autoStart) return;
-    const t = setTimeout(() => start(), 0);
-    return () => clearTimeout(t);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* start at the speed tapped (Play again keeps the last one) */
+  function play(sp: Speed) { choose(sp); start(); }
 
   return (
     <div className="rg">
@@ -243,7 +241,7 @@ export function RunnerGame({ lang, sound, celebrate, autoStart }: Props) {
           <div className="rg-card">
             <div className="rg-card-title">{ja ? "🏃 計算ランナー" : "🏃 Math Runner"}</div>
             <p className="rg-card-sub">{ja ? "じゃまものが来る前に答えをタップしてジャンプ！まちがえるところぶよ。" : "Tap the answer before the obstacle reaches you and you jump it. Miss and you trip!"}</p>
-            <button className="btn btn-primary" onClick={start}>{ja ? "スタート！" : "Start!"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
         {phase === "over" && <RunResults game="runner" score={score} prevBest={best} newBest={newBest} lang={lang} onAgain={start} />}
@@ -251,7 +249,7 @@ export function RunnerGame({ lang, sound, celebrate, autoStart }: Props) {
           <div className="rg-card">
             <div className="rg-card-title">{newBest && score > 0 ? (ja ? "自己ベスト更新！" : "New best!") : (ja ? "ゴール！" : "Run over!")}</div>
             <div className="match-done-line mono">{score} {ja ? "点" : "pts"} · {ja ? "ベスト" : "best"} {best}</div>
-            <button className="btn btn-primary" onClick={start}>{ja ? "もう一回" : "Run again"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
       </div>
@@ -554,6 +552,20 @@ const nextScene = (cur: number) => (cur + 1 + Math.floor(Math.random() * (RACE_S
 const TRACK_LANES = 6;   /* runners drawn on the online road before it shows only the leaders + you */
 const FRIEND_AVATARS = ["🐶", "🐱", "🐼", "🦁", "🐰", "🦊", "🐸", "🐨", "🐯", "🐵", "🐧", "🐹"];
 
+/* a race with friends: the mode sets how hard the sums are */
+const RACE_MODES: [icon: string, en: string, ja: string][] = [["🐢", "Easy", "やさしい"], ["🐇", "Normal", "ふつう"], ["🐆", "Hard", "むずかしい"]];
+function RaceModes({ level, ja, busy, onPick }: { level: RoomLevel | null; ja: boolean; busy: boolean; onPick: (lv: RoomLevel) => void }) {
+  return (
+    <div className="party-mode-list race-modes">
+      {RACE_MODES.map(([icon, en, mja], i) => (
+        <button key={en} className={`party-mode-opt${level === i ? " last" : ""}`} disabled={busy} onClick={() => onPick(i as RoomLevel)}>
+          <i aria-hidden="true">{icon}</i><span>{ja ? mja : en}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ---------- Math Race: online ----------
    2–50 friends, one room code, the same sums for everyone. The room is polled
    once a second — like online tic-tac-toe, no socket needed; your own runner
@@ -570,6 +582,9 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
   const [picked, setPicked] = useState<number | null>(null);
   const [stumble, setStumble] = useState(false);
   const [now, setNow] = useState(0);
+  /* the host's pick, used when the race starts; until then the room's own mode */
+  const [pickedLevel, setLevel] = useState<RoomLevel | null>(null);
+  const level = pickedLevel ?? room?.level ?? 1;
   const offset = useRef(0);
   const round = useRef(-1);
   const celebrated = useRef(-1);
@@ -589,9 +604,9 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
     setRoom(v);
   }
 
-  async function create() {
-    setBusy(true); setNote(null);
-    try { take(await raceCreateAction()); } catch { setNote(ja ? "部屋を作れませんでした" : "Could not make a room"); }
+  async function create(lv: RoomLevel) {
+    setBusy(true); setNote(null); setLevel(lv);
+    try { take(await raceCreateAction(lv)); } catch { setNote(ja ? "部屋を作れませんでした" : "Could not make a room"); }
     setBusy(false);
   }
   async function join(c: string) {
@@ -606,7 +621,7 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
   async function startRace() {
     if (!room) return;
     setBusy(true);
-    try { const res = await raceStartAction(room.code); if ("error" in res) setNote(res.error); else { setNote(null); take(res); } } catch {}
+    try { const res = await raceStartAction(room.code, level); if ("error" in res) setNote(res.error); else { setNote(null); take(res); } } catch {}
     setBusy(false);
   }
 
@@ -653,7 +668,7 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
     : room.status === "countdown" && room.startAt !== null && now >= room.startAt ? "racing" : room.status;
   const goal = room?.goal ?? RACE_GOAL;
   const iFinished = myDone >= goal;
-  const q = room && status === "racing" && !iFinished ? raceQuestion(room.seed, myDone) : null;
+  const q = room && status === "racing" && !iFinished ? raceQuestion(room.seed, myDone, room.level) : null;
 
   async function pick(v: number) {
     if (!room || !q || stumble || picked !== null) return;
@@ -698,7 +713,8 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
             {ja ? `2〜${RACE_ROOM_MAX}人で同じ問題を解いて競争！部屋を作ってコードを友だちに送ろう。`
                 : `2–${RACE_ROOM_MAX} friends, the same sums, one race. Make a room and send your friends the code.`}
           </p>
-          <button className="btn btn-primary" onClick={create} disabled={busy}>{ja ? "部屋を作る" : "Make a room"}</button>
+          <span className="party-mode-ask">{ja ? "モードをえらんで部屋を作る" : "Pick a mode and make a room"}</span>
+          <RaceModes level={null} ja={ja} busy={busy} onPick={create} />
           <div className="race-join">
             <input className="race-join-input mono" value={code} maxLength={4} placeholder={ja ? "コード" : "CODE"}
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} onKeyDown={(e) => { if (e.key === "Enter" && code.length === 4) join(code); }} enterKeyHint="go" aria-label={ja ? "部屋のコード" : "Room code"} />
@@ -763,7 +779,7 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
         )}
 
         {status === "lobby" && (
-          <div className="rg-card">
+          <div className="rg-card race-room-card">
             <div className="rg-card-title">{ja ? "部屋のコード" : "Room code"}</div>
             <div className="race-code mono">{room.code}</div>
             <button className="btn" onClick={share}>🔗 {ja ? "友だちに送る" : "Send to friends"}</button>
@@ -774,6 +790,7 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
               ))}
               {n < RACE_ROOM_MAX && <li className="race-wait">{ja ? "友だちを待っています…" : "Waiting for friends…"}</li>}
             </ul>
+            {room.isHost && <RaceModes level={level} ja={ja} busy={busy} onPick={setLevel} />}
             {room.isHost
               ? <button className="btn btn-primary" onClick={startRace} disabled={busy || n < 2}>{n < 2 ? (ja ? "2人以上でスタート" : "Needs 2 racers") : (ja ? "よーい、スタート！" : "Start the race!")}</button>
               : <p className="race-note">{ja ? "ホストがスタートするのを待っています" : "Waiting for the host to start"}</p>}
@@ -782,7 +799,7 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
         )}
 
         {(status === "done" || (status === "racing" && iFinished)) && (
-          <div className="rg-card">
+          <div className="rg-card race-room-card">
             {me && <div className="rg-card-medal">{placeLabel(placeOf(me.key))}</div>}
             <div className="rg-card-title">
               {status === "done"
@@ -797,6 +814,7 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
                 </li>
               ))}
             </ol>
+            {status === "done" && room.isHost && <RaceModes level={level} ja={ja} busy={busy} onPick={setLevel} />}
             {status === "done" && (room.isHost
               ? <button className="btn btn-primary" onClick={startRace} disabled={busy}>{ja ? "もう一回レース" : "Race again"}</button>
               : <p className="race-note">{ja ? "ホストが次のレースを始めるのを待っています" : "Waiting for the host to start the next race"}</p>)}
@@ -811,7 +829,7 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
         </>
       )}
       <div className="race-online-foot">
-        <span className="mono">{ja ? "部屋" : "Room"} {room.code}</span>
+        <span className="mono">{ja ? "部屋" : "Room"} {room.code}{status !== "lobby" && ` · ${RACE_MODES[room.level][ja ? 2 : 1]}`}</span>
         <button className="btn btn-ghost" onClick={() => { setRoom(null); onBack(); }}>{ja ? "退出" : "Leave"}</button>
       </div>
     </div>

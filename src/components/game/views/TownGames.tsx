@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { RunResults } from "./RunResults";
+import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { Mascot } from "../Mascot";
 import { Person } from "../Person";
 import { haptic } from "../util";
@@ -14,7 +15,7 @@ import {
 } from "@/lib/game/minigames";
 
 type Sound = ReturnType<typeof useSound>;
-type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void; autoStart?: boolean };
+type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void; };
 
 function readBest(key: string) {
   try { return Number(localStorage.getItem(key) || 0); } catch { return 0; }
@@ -60,8 +61,9 @@ const KONBINI_NOTES: Record<number, { en: string; ja: string }> = {
   6: { en: "Customers add coins to get round change", ja: "小銭をたしてキリのいいおつりに" },
 };
 
-export function KonbiniCashier({ lang, sound, celebrate, autoStart }: Props) {
+export function KonbiniCashier({ lang, sound, celebrate }: Props) {
   const ja = lang === "ja";
+  const { speed, rate, at: speedAt, choose } = useSpeed("konbini");
   const [phase, setPhase] = useState<"ready" | "play" | "over">("ready");
   const [q, setQ] = useState<KonbiniQ | null>(null);
   const [queue, setQueue] = useState<number[]>([]);
@@ -84,7 +86,7 @@ export function KonbiniCashier({ lang, sound, celebrate, autoStart }: Props) {
     if (advance) setQueue((qq) => [...qq.slice(1), randShopper()]);
     setQ(buildKonbiniQ(st.served));
     setPicked(null); setMood("wait"); setPct(1);
-    st.total = konbiniPatience(st.served) * 1000;
+    st.total = konbiniPatience(st.served) * 1000 / rate.current;
     st.deadline = clock() + st.total;
     st.busy = false;
   }
@@ -135,7 +137,7 @@ export function KonbiniCashier({ lang, sound, celebrate, autoStart }: Props) {
     const st = s.current;
     st.served = 0; st.strikes = 0;
     setServed(0); setStrikes(0); setNewBest(false);
-    setBest(readBest(KONBINI_KEY));
+    setBest(readBest(bestKeyAt(KONBINI_KEY, speedAt.current)));
     setQueue([randShopper(), randShopper(), randShopper(), randShopper()]);
     setPhase("play");
     st.tick = setInterval(tick, 100);
@@ -145,18 +147,14 @@ export function KonbiniCashier({ lang, sound, celebrate, autoStart }: Props) {
   function end() {
     stopAll();
     const sc = s.current.served;
-    const prev = readBest(KONBINI_KEY);
-    if (sc > prev) { writeBest(KONBINI_KEY, sc); setBest(sc); setNewBest(true); celebrate(); } else setBest(prev);
+    const prev = readBest(bestKeyAt(KONBINI_KEY, speedAt.current));
+    if (sc > prev) { writeBest(bestKeyAt(KONBINI_KEY, speedAt.current), sc); setBest(sc); setNewBest(true); celebrate(); } else setBest(prev);
     setPhase("over");
   }
 
   const front = queue[0];
-  /* opened from its "watch first" demo: skip the ready card */
-  useEffect(() => {
-    if (!autoStart) return;
-    const t = setTimeout(() => start(), 0);
-    return () => clearTimeout(t);
-  }, []);
+  /* start at the speed tapped (Play again keeps the last one) */
+  function play(sp: Speed) { choose(sp); start(); }
 
   return (
     <div className="rg">
@@ -205,7 +203,7 @@ export function KonbiniCashier({ lang, sound, celebrate, autoStart }: Props) {
           <div className="rg-card">
             <div className="rg-card-title">{ja ? "🏪 コンビニのレジ" : "🏪 Konbini Cashier"}</div>
             <p className="rg-card-sub">{ja ? "お客さんにおつりをわたそう！まちがえたり、おそかったりするとお客さんがおこるよ。" : "Give each customer the right change, quickly! Wrong or slow change makes them cross."}</p>
-            <button className="btn btn-primary" onClick={start}>{ja ? "レジに入る" : "Open the register"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
         {phase === "over" && <RunResults game="konbini" score={served} prevBest={best} newBest={newBest} lang={lang} onAgain={start} detail={ja ? "おきゃくさん" : "customers"} />}
@@ -213,7 +211,7 @@ export function KonbiniCashier({ lang, sound, celebrate, autoStart }: Props) {
           <div className="rg-card">
             <div className="rg-card-title">{newBest && served > 0 ? (ja ? "自己ベスト更新！" : "New best!") : (ja ? "閉店です" : "Store closed")}</div>
             <div className="match-done-line mono">{served} {ja ? "人" : "served"} · {ja ? `レベル ${konbiniLevel(served)}` : `Level ${konbiniLevel(served)}`} · {ja ? "ベスト" : "best"} {best}</div>
-            <button className="btn btn-primary" onClick={start}>{ja ? "もう一回" : "Again"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
       </div>

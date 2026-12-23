@@ -15,7 +15,7 @@ import {
   partyCreateAction, partyJoinAction, partyRoomAction, partyStartAction, partyAnswerAction, partySwitchAction, partyThrowAction, partyTargetAction, partyVaultAction,
 } from "@/lib/actions/game-actions";
 import {
-  PARTY_NAMES, PARTY_GAMES, PARTY_ROOM_MAX, RACE_GOAL, isRaceGame, myPartyQuestion, TUG_WIN, BUZZ_QS, BUZZ_Q_MS, BINGO_CALLS, BINGO_CALL_MS, BINGO_LINES,
+  PARTY_NAMES, PARTY_GAMES, PARTY_ROOM_MAX, RACE_GOAL, isRaceGame, myPartyQuestion, TUG_WIN, BUZZ_QS, buzzMs, BINGO_CALLS, bingoCallMs, BINGO_LINES,
   bingoCalls, marksOf,
   buzzQuestion, buildPartyView, joinErrorText, roomLink, isTurfGame, turfQuestionFor, TURF_LINE_BONUS, type PartyGame, type PartyState, type PartyView as PartyRoomView,
 } from "@/lib/game/party";
@@ -201,8 +201,9 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
 
   /* solo rounds keep counting up across games, so each new game is a new round */
   const soloRound = useRef(0);
-  /* solo: the game opens first, and the mode is picked there */
+  /* alone or with friends, the game opens on its three modes first */
   const [pickFor, setPickFor] = useState<PartyGame | null>(null);
+  const [pickRoom, setPickRoom] = useState(false);        /* the mode is for a room with friends */
   function playSolo(g: PartyGame, chosen?: SoloLevel) {
     setPickFor(null);
     soloRound.current = Math.max(soloRound.current, round.current) + 1;
@@ -216,10 +217,11 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
     take(soloView(st));
     track("party_solo", { game: g, level: lv });
   }
-  async function create(g: PartyGame) {
+  async function create(g: PartyGame, lv: SoloLevel = modeOf(g)) {
+    setPickFor(null);
     if (guest) { onNeedAccount(); return; }
     setBusy(true); setNote(null);
-    try { const r = await partyCreateAction(g); setSolo(false); soloRef.current = null; take(r); track("party_create", { game: g }); } catch { setNote(ja ? "部屋を作れませんでした" : "Could not make a room"); }
+    try { const r = await partyCreateAction(g, lv); setSolo(false); soloRef.current = null; take(r); track("party_create", { game: g, level: lv }); } catch { setNote(ja ? "部屋を作れませんでした" : "Could not make a room"); }
     setBusy(false);
   }
   async function join(c: string) {
@@ -238,11 +240,11 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
     setBusy(false);
   }
   /* host: same room, same code, another game */
-  async function switchGame(g: PartyGame) {
-    if (!room || g === room.game && room.status === "lobby") return;
-    if (solo) { playSolo(g); return; }
+  async function switchGame(g: PartyGame, lv: SoloLevel = modeOf(g)) {
+    if (!room || g === room.game && lv === room.level && room.status === "lobby") return;
+    if (solo) { setPickRoom(false); setPickFor(g); return; }
     setBusy(true);
-    try { const res = await partySwitchAction(room.code, g); if ("error" in res) setNote(res.error); else { setNote(null); take(res); track("party_switch", { game: g }); } } catch {}
+    try { const res = await partySwitchAction(room.code, g, lv); if ("error" in res) setNote(res.error); else { setNote(null); take(res); track("party_switch", { game: g }); } } catch {}
     setBusy(false);
   }
   async function start() {
@@ -338,14 +340,14 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
   const buzzOpen = !!room?.buzz && status === "playing" && now >= room.buzz.qAt && room.buzz.q < BUZZ_QS;
   const q = !room || status !== "playing" ? null
     : room.game === "bingo" || room.game === "target" || room.game === "vault" ? null
-    : room.game === "buzz" ? (buzzOpen ? buzzQuestion(room.seed, room.buzz!.q) : null)
+    : room.game === "buzz" ? (buzzOpen ? buzzQuestion(room.seed, room.buzz!.q, room.level) : null)
     : isRaceGame(room.game) && myDone >= RACE_GOAL[room.game] ? null
-    : isTurfGame(room.game) ? (sel !== null && room.turf ? turfQuestionFor(room.seed, sel, room.turf.tiles[sel].v, room.turf.tiles[sel].gold, room.turf.tiles[sel].owner !== null) : null)
-    : myPartyQuestion(room.game, room.seed, room.mySlot, myDone);
+    : isTurfGame(room.game) ? (sel !== null && room.turf ? turfQuestionFor(room.seed, sel, room.turf.tiles[sel].v, room.turf.tiles[sel].gold, room.turf.tiles[sel].owner !== null, room.level) : null)
+    : myPartyQuestion(room.game, room.seed, room.mySlot, myDone, room.level);
   /* turf: the sum on every tile, for the board */
   const turfPrompts = room?.turf && me ? room.turf.tiles.map((t, i) => {
     const mine = t.owner === me.key || (room.game === "turfteam" && t.team !== null && t.team === me.team);
-    return turfQuestionFor(room.seed, i, t.v, t.gold, t.owner !== null && !mine).prompt;
+    return turfQuestionFor(room.seed, i, t.v, t.gold, t.owner !== null && !mine, room.level).prompt;
   }) : [];
 
   /* first-time coach: the first two rounds of each game, one line says what to
@@ -555,6 +557,30 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
     try { await navigator.clipboard.writeText(`${text} ${url}`); setNote(ja ? "リンクをコピーしました" : "Link copied"); } catch {}
   }
 
+  /* drawn on the page itself: the view slides in with a transform, which
+     would pin a fixed sheet to the view instead of the screen */
+  const modeSheet = pickFor && createPortal(
+          <div className="party-mode-sheet" role="dialog" aria-modal="true" aria-label={ja ? "モードをえらぶ" : "Choose a mode"} onClick={() => setPickFor(null)}>
+            <div className="party-mode-box" onClick={(e) => e.stopPropagation()}>
+              <button className="party-mode-x" onClick={() => setPickFor(null)} aria-label={ja ? "とじる" : "Close"}>×</button>
+              <span className="party-mode-ico" aria-hidden="true">{PARTY_NAMES[pickFor][0]}</span>
+              <b className="party-mode-name">{ja ? PARTY_NAMES[pickFor][2] : PARTY_NAMES[pickFor][1]}</b>
+              <small className="party-mode-sub">{blurb(pickFor, ja)}</small>
+              <span className="party-mode-ask">{pickRoom ? (ja ? "モードをえらんで部屋を作る" : "Pick a mode and make the room") : (ja ? "モードをえらんでスタート" : "Pick a mode to start")}</span>
+              <div className="party-mode-list">
+                {SOLO_MODES[pickFor].map(([mi, en, mja], lv) => (
+                  <button key={lv} className={`party-mode-opt${modeOf(pickFor) === lv ? " last" : ""}`}
+                    onClick={() => { pickMode(pickFor, lv as SoloLevel); if (pickRoom) void create(pickFor, lv as SoloLevel); else playSolo(pickFor, lv as SoloLevel); }} disabled={busy}>
+                    <i aria-hidden="true">{mi}</i><span>{ja ? mja : en}</span>
+                    <small>{(ja ? ["やさしい", "ふつう", "むずかしい"] : ["Easy", "Normal", "Hard"])[lv]}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        );
+
   /* ---- no room yet: pick a game, make a room, or type a code ---- */
   if (!room) {
     return (
@@ -572,37 +598,15 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
                   {recs && recChip(g, recs[g], ja) && <em className="party-rec">{recChip(g, recs[g], ja)}</em>}
                 </span>
                 <span className="party-pick-btns">
-                  <button className="btn btn-primary" onClick={() => { setPickFor(g); haptic(6); }} disabled={busy}>🤖 {ja ? "ひとりで" : "Solo"}</button>
-                  <button className="btn" onClick={() => create(g)} disabled={busy}>🌐 {ja ? "みんなで" : "Friends"}</button>
+                  <button className="btn btn-primary" onClick={() => { setPickRoom(false); setPickFor(g); haptic(6); }} disabled={busy}>🤖 {ja ? "ひとりで" : "Solo"}</button>
+                  <button className="btn" onClick={() => { if (guest) { onNeedAccount(); return; } setPickRoom(true); setPickFor(g); haptic(6); }} disabled={busy}>🌐 {ja ? "みんなで" : "Friends"}</button>
                 </span>
               </div>
             ))}
           </div>
           {note && <p className="race-note">{note}</p>}
         </div>
-        {/* drawn on the page itself: the view slides in with a transform,
-            which would pin a fixed sheet to the view instead of the screen */}
-        {pickFor && createPortal(
-          <div className="party-mode-sheet" role="dialog" aria-modal="true" aria-label={ja ? "モードをえらぶ" : "Choose a mode"} onClick={() => setPickFor(null)}>
-            <div className="party-mode-box" onClick={(e) => e.stopPropagation()}>
-              <button className="party-mode-x" onClick={() => setPickFor(null)} aria-label={ja ? "とじる" : "Close"}>×</button>
-              <span className="party-mode-ico" aria-hidden="true">{PARTY_NAMES[pickFor][0]}</span>
-              <b className="party-mode-name">{ja ? PARTY_NAMES[pickFor][2] : PARTY_NAMES[pickFor][1]}</b>
-              <small className="party-mode-sub">{blurb(pickFor, ja)}</small>
-              <span className="party-mode-ask">{ja ? "モードをえらんでスタート" : "Pick a mode to start"}</span>
-              <div className="party-mode-list">
-                {SOLO_MODES[pickFor].map(([mi, en, mja], lv) => (
-                  <button key={lv} className={`party-mode-opt${modeOf(pickFor) === lv ? " last" : ""}`}
-                    onClick={() => { pickMode(pickFor, lv as SoloLevel); playSolo(pickFor, lv as SoloLevel); }}>
-                    <i aria-hidden="true">{mi}</i><span>{ja ? mja : en}</span>
-                    <small>{(ja ? ["やさしい", "ふつう", "むずかしい"] : ["Easy", "Normal", "Hard"])[lv]}</small>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+        {modeSheet}
       </div>
     );
   }
@@ -661,6 +665,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
             <div className="race-code mono">{room.code}</div>
             <GamePicker current={game} ja={ja} canPick={room.isHost} busy={busy} onPick={switchGame}
               label={room.isHost ? (ja ? "あそぶゲーム（同じコードのまま変えられるよ）" : "Game (change it any time, same code)") : (ja ? "あそぶゲーム" : "Game")} />
+            <ModeRow game={game} level={room.level} ja={ja} canPick={room.isHost} busy={busy} onPick={(lv) => { pickMode(game, lv); void switchGame(game, lv); }} />
             <div className="party-lobby-btns">
               <button className="btn" onClick={share}>🔗 {ja ? "友だちに送る" : "Send to friends"}</button>
               {room.isHost
@@ -735,8 +740,9 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
       {game === "tug" && status === "playing" && me && (
         <p className={`party-myteam t${me.team}`}>{ja ? `きみは ${TEAM[me.team][1]}！` : `You're on ${TEAM[me.team][0]}!`}</p>
       )}
+      {modeSheet}
       <div className="race-online-foot">
-        <span className="mono">{solo ? `${SOLO_MODES[game][playLevel][0]} ${SOLO_MODES[game][playLevel][ja ? 2 : 1]}` : `${ja ? "部屋" : "Room"} ${room.code}`}</span>
+        <span className="mono">{solo ? `${SOLO_MODES[game][playLevel][0]} ${SOLO_MODES[game][playLevel][ja ? 2 : 1]}` : `${ja ? "部屋" : "Room"} ${room.code} · ${SOLO_MODES[game][room.level][0]} ${SOLO_MODES[game][room.level][ja ? 2 : 1]}`}</span>
         <button className="btn btn-ghost" onClick={() => { setRoom(null); setSolo(false); soloRef.current = null; if (!solo) onBack(); }}>{solo ? (ja ? "← ゲームをえらぶ" : "← Games") : (ja ? "退出" : "Leave")}</button>
       </div>
     </div>
@@ -762,6 +768,25 @@ function GamePicker({ current, ja, canPick, busy, onPick, label }: {
         {PARTY_GAMES.map((g) => (
           <button key={g} className={`party-chip${g === current ? " on" : ""}`} disabled={!canPick || busy} onClick={() => onPick(g)} aria-pressed={g === current}>
             <span>{PARTY_NAMES[g][0]}</span>{ja ? PARTY_NAMES[g][2] : PARTY_NAMES[g][1]}
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/* the room's three modes: the host picks, everyone sees which one is on */
+function ModeRow({ game, level, ja, canPick, busy, onPick }: {
+  game: PartyGame; level: SoloLevel; ja: boolean; canPick: boolean; busy: boolean; onPick: (lv: SoloLevel) => void;
+}) {
+  return (
+    <div className="party-picker">
+      <span className="party-picker-lab">{canPick ? (ja ? "モード" : "Mode") : (ja ? "モード（ホストがえらぶよ）" : "Mode (the host picks)")}</span>
+      <span className="party-mode-list">
+        {SOLO_MODES[game].map(([mi, en, mja], lv) => (
+          <button key={lv} className={`party-mode-opt${level === lv ? " last" : ""}`} disabled={!canPick || busy} aria-pressed={level === lv} onClick={() => onPick(lv as SoloLevel)}>
+            <i aria-hidden="true">{mi}</i><span>{ja ? mja : en}</span>
+            <small>{(ja ? ["やさしい", "ふつう", "むずかしい"] : ["Easy", "Normal", "Hard"])[lv]}</small>
           </button>
         ))}
       </span>
@@ -879,14 +904,14 @@ function BuzzStage({ room, ja, now, q, ranked }: { room: PartyRoomView; ja: bool
   const prev = b.q > 0 ? b.wins[b.q - 1] : undefined;
   const prevName = prev ? room.players.find((p) => p.key === prev) : null;
   const between = room.status !== "lobby" && now < b.qAt && b.q > 0;
-  const left = Math.max(0, b.qAt + BUZZ_Q_MS - now);
+  const left = Math.max(0, b.qAt + buzzMs(room.level) - now);
   return (
     <div className="buzz-stage">
       <div className={`buzz-bell${between && prev ? " ring" : ""}`}>🔔</div>
       {between ? (
         <div className="buzz-who">{prevName ? (ja ? `ピンポン！ ${prevName.me ? "きみ" : prevName.name} が正解！` : `Ding! ${prevName.me ? "You" : prevName.name} got it!`) : (ja ? "時間切れ！" : "Time's up!")}</div>
       ) : q ? (
-        <div className="buzz-clock"><i style={{ width: `${(left / BUZZ_Q_MS) * 100}%` }} /></div>
+        <div className="buzz-clock"><i style={{ width: `${(left / buzzMs(room.level)) * 100}%` }} /></div>
       ) : null}
       <ol className="buzz-board">
         {ranked.slice(0, 5).map((p, i) => (
@@ -915,7 +940,7 @@ function BingoStage({ room, ja, now, mask, lock, wrongCell, onMark }: {
       <div className="bingo-call">
         <small>{ja ? `${b.called}問目` : `Call ${b.called}`}</small>
         <b className="mono">{cur ? `${cur.prompt} = ?` : "…"}</b>
-        <span className="bingo-call-bar"><i style={{ width: `${(left / BINGO_CALL_MS) * 100}%` }} /></span>
+        <span className="bingo-call-bar"><i style={{ width: `${(left / bingoCallMs(room.level)) * 100}%` }} /></span>
       </div>
       {prev.length > 0 && (
         <div className="bingo-prev">{ja ? "前の問題：" : "Before: "}{prev.map((c) => <span key={c.prompt} className="mono">{c.prompt}</span>)}</div>

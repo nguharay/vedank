@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
+import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { Sprite } from "../Art";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
@@ -53,6 +54,7 @@ const pickFruit = () => FRUITS[Math.floor(Math.random() * FRUITS.length)];
 
 export function NinjaSlice({ lang, sound, celebrate }: Props) {
   const ja = lang === "ja";
+  const { speed, rate, at: speedAt, choose } = useSpeed("ninja");
   const [phase, setPhase] = useState<"ready" | "demo" | "demoDone" | "play" | "over">("ready");
   const demoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [fruits, setFruits] = useState<Fruit[]>([]);
@@ -98,7 +100,7 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
     setWaveNo(n + 1);
     /* the sum appears first; the fruit follow after READ_MS (see frame) */
     st.queued = built.items.map((it) => ({ ...it, wave: n }));
-    st.launchAt = clock() + READ_MS;
+    st.launchAt = clock() + READ_MS / rate.current;
     st.nextToss = Infinity;
     const tier = 1 + Math.floor(n / NINJA_WAVES_PER_TIER);
     if (n > 0 && n % NINJA_WAVES_PER_TIER === 0) { setTierBanner(tier); sound.levelUp(); setTimeout(() => setTierBanner(null), 1800); }
@@ -126,7 +128,7 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
   function frame(now: number) {
     const st = s.current;
     if (st.over) return;
-    const dt = Math.min(0.05, (now - st.last) / 1000);
+    const dt = Math.min(0.05, (now - st.last) / 1000) * rate.current;
     st.last = now;
     const { h } = size();
     let changed = false;
@@ -267,6 +269,8 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
     start();
   }
 
+  /* the speed is picked on the first card; after the demo the game starts at it */
+  function play(sp: Speed) { choose(sp); begin(); }
   function start() {
     if (demoTimer.current) { clearTimeout(demoTimer.current); demoTimer.current = null; }
     stopAll();
@@ -287,8 +291,8 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
     if (st.score > prev) { writeBest(st.score); setBest(st.score); setNewBest(true); celebrate(); } else setBest(prev);
     setPhase("over");
   }
-  function readBest() { try { return Number(localStorage.getItem(NINJA_KEY) || 0); } catch { return 0; } }
-  function writeBest(v: number) { try { localStorage.setItem(NINJA_KEY, String(v)); } catch {} }
+  function readBest() { try { return Number(localStorage.getItem(bestKeyAt(NINJA_KEY, speedAt.current)) || 0); } catch { return 0; } }
+  function writeBest(v: number) { try { localStorage.setItem(bestKeyAt(NINJA_KEY, speedAt.current), String(v)); } catch {} }
 
   return (
     <div className="rg">
@@ -364,7 +368,7 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
               {ja ? "数字のついたフルーツが飛んでくる！答えのフルーツを指でスパッと切ろう。ばくだんはさわらないで！"
                   : "Fruit flies up with numbers on it. Swipe through the fruit that equals the sum, and don't touch the bombs!"}
             </p>
-            <button className="btn btn-primary" onClick={begin}>{ja ? "いざ、参る！" : "Begin!"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
         {phase === "over" && <RunResults game="ninja" score={score} prevBest={best} newBest={newBest} lang={lang} onAgain={start} detail={ja ? `ウェーブ ${waveNo}` : `Wave ${waveNo}`} />}
@@ -372,7 +376,7 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
           <div className="rg-card">
             <div className="rg-card-title">{newBest && score > 0 ? (ja ? "自己ベスト更新！" : "New best!") : (ja ? "修行おわり" : "Training over")}</div>
             <div className="match-done-line mono">{score} {ja ? "点" : "pts"} · {ja ? `ウェーブ ${waveNo}` : `Wave ${waveNo}`} · {ja ? "ベスト" : "best"} {best}</div>
-            <button className="btn btn-primary" onClick={start}>{ja ? "もう一回" : "Again"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={(sp) => { choose(sp); start(); }} />
           </div>
         )}
       </div>
