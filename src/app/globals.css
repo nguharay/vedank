@@ -5173,3 +5173,45 @@ header .header-home + .header-title{ margin-left:-10px; }
 .party-mode-opt:active{ transform:translateY(3px); box-shadow:none; }
 .party-mode-opt i{ font-style:normal; font-size:30px; line-height:1.15; } .party-mode-opt small{ font-size:10.5px; font-weight:800; color:#5a5675; }
 .party-mode-opt.last{ background:#fff3b8; }
+
+/* action games: slow / normal / fast on the game's own card */
+.speed-pick{ width:100%; margin-top:4px; } .speed-pick .party-mode-ask{ display:block; margin:6px 0 8px; }
+.speed-pick .party-mode-opt{ padding:8px 4px 8px; }
+
+/* ---------- 🧱 Slide Blocks: a wooden tray ---------- */
+.sb-menu{ display:flex; flex-direction:column; align-items:center; gap:8px; padding:18px 14px; border-radius:22px; background:#fffaf0; color:#1d1b33; text-align:center; box-shadow:0 0 0 1px rgba(20,14,40,.14), 0 14px 28px -14px rgba(30,20,60,.45); }
+.sb-menu .rg-card-sub{ margin:0; }
+.sb-kinds{ display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-top:4px; }
+.sb-kind{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 6px 10px; border:0; border-radius:18px; background:#fff; color:#1d1b33; font:inherit; cursor:pointer; box-shadow:0 0 0 1px #ddd6e8, 0 3px 0 #cfc8de; }
+.sb-kind.on{ background:#fff3b8; box-shadow:0 0 0 3px #f2b92c, 0 4px 0 3px #c98d10; }
+.sb-kind b{ font-size:15px; font-weight:900; } .sb-kind small{ font-size:11px; font-weight:700; color:#5a5675; }
+.sb-mini{ display:grid; grid-template-columns:repeat(3,22px); grid-auto-rows:22px; gap:3px; width:72px; height:72px; }
+.sb-mini i{ display:grid; place-items:center; border-radius:4px; background:linear-gradient(160deg,#f3d3a6,#dfae74); color:#1f1a17; font:900 13px/1 "Baloo 2",system-ui,sans-serif; box-shadow:0 1px 2px rgba(70,35,10,.5); }
+.sb-goal{ display:block; border-radius:6px; box-shadow:0 0 0 3px #9a6232, 0 4px 9px rgba(60,30,10,.35); }
+.sb-goal .wood{ fill:#e9c08c; } .sb-goal polygon{ fill:#26211f; } .sb-goal path{ stroke:rgba(120,75,35,.45); stroke-width:3; fill:none; }
+.sb-target{ display:flex; align-items:center; justify-content:center; gap:16px; margin:12px 0; min-height:30px; }
+.sb-target > span{ display:flex; flex-direction:column; gap:1px; } .sb-target small{ font-size:11.5px; font-weight:800; color:var(--muted); } .sb-target b{ font-size:17px; font-weight:900; color:var(--ink); }
+.sb-tray{ width:min(100%,400px,52vh); min-width:240px; aspect-ratio:1; margin:0 auto; padding:14px; box-sizing:border-box; border-radius:18px; touch-action:none; user-select:none; -webkit-user-select:none;
+  background:repeating-linear-gradient(94deg,rgba(95,50,18,.13) 0 2px,transparent 2px 9px),linear-gradient(150deg,#c98a4e,#96592a); box-shadow:inset 0 2px 0 rgba(255,230,190,.55), inset 0 -3px 0 rgba(60,28,8,.35), 0 18px 30px -14px rgba(50,25,10,.7); }
+.sb-floor{ position:relative; width:100%; height:100%; border-radius:7px; overflow:hidden; background:#5b3418; box-shadow:inset 0 5px 12px rgba(20,8,0,.75); }
+.sb-block{ position:absolute; left:0; top:0; padding:1.5px; border:0; background:none; cursor:pointer; touch-action:none; transition:transform .13s cubic-bezier(.3,.8,.4,1); -webkit-tap-highlight-color:transparent; }
+.sb-top{ position:relative; display:grid; place-items:center; width:100%; height:100%; border-radius:8px; overflow:hidden;
+  background:repeating-linear-gradient(3deg,rgba(150,95,45,.13) 0 1.5px,transparent 1.5px 7px),linear-gradient(160deg,#f6dab2,#e3b57d); }
+.sb-top::after{ content:""; position:absolute; inset:0; border-radius:8px; pointer-events:none; box-shadow:inset 0 2px 1px rgba(255,248,230,.75), inset 0 -4px 3px rgba(105,58,20,.45), inset 2px 0 1px rgba(255,240,215,.35), inset -2px 0 2px rgba(105,58,20,.25); }
+.sb-top b{ font:900 34px/1 "Baloo 2",system-ui,sans-serif; color:#221c1a; text-shadow:0 1px 0 rgba(255,240,215,.8); }
+.sb-tray.n3 .sb-top b{ font-size:46px; }
+.sb-face{ position:absolute; inset:0; width:100%; height:100%; } .sb-face polygon{ fill:#26211f; }
+.sb-block:focus-visible .sb-top{ outline:3px solid #2f7de0; outline-offset:-4px; }
+.sb-block.drop .sb-top{ animation:sb-drop .45s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes sb-drop{ from{ transform:scale(1.7); opacity:0; } }
+.sb-tray.done{ box-shadow:inset 0 2px 0 rgba(255,230,190,.55), 0 0 0 4px #ffd34d, 0 18px 30px -14px rgba(50,25,10,.7); }
+.sb-tools{ display:flex; justify-content:center; gap:10px; }
+@media (prefers-reduced-motion:reduce){ .sb-block{ transition:none; } .sb-block.drop .sb-top{ animation:none; } }
+.slide-blocks .match-hint{ margin-top:16px; } .sb-tools .btn{ background:#fff; color:#1d1b33; box-shadow:0 0 0 1px #ddd6e8, 0 3px 0 #cfc8de; } .sb-tools .btn:disabled{ opacity:.45; }
+
+/* online race: the room card stays inside the track, however many join */
+.race-room-card{ max-height:calc(100% - 20px); overflow-y:auto; }
+.race-room-card .race-modes{ margin-top:8px; } .race-room-card .party-mode-opt{ flex-direction:row; justify-content:center; gap:4px; padding:7px 2px; font-size:12px; white-space:nowrap; } .race-room-card .party-mode-opt i{ font-size:18px; }
+.race-room-card{ padding-bottom:0; } .race-room-card::after{ content:""; display:block; height:14px; }
+.race-room-card > .btn-primary:last-child{ position:sticky; bottom:12px; z-index:2; margin-top:12px; }
+.race-room-card .btn{ padding-top:10px; padding-bottom:10px; min-height:44px; }

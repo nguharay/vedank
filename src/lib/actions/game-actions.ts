@@ -295,21 +295,21 @@ export async function tttRematchAction(code: string) { return rematchRoom(await 
 
 /* ---------- online math race ---------- */
 
-export async function raceCreateAction() { return createRaceRoom(await requireUserId()); }
+export async function raceCreateAction(level?: number) { return createRaceRoom(await requireUserId(), level); }
 export async function raceJoinAction(code: string) { return joinRaceRoom(await requireUserId(), String(code ?? "")); }
 export async function raceRoomAction(code: string) { return getRaceRoom(await requireUserId(), String(code ?? "")); }
-export async function raceStartAction(code: string) { return startRaceRoom(await requireUserId(), String(code ?? "")); }
+export async function raceStartAction(code: string, level?: number) { return startRaceRoom(await requireUserId(), String(code ?? ""), level); }
 export async function raceAnswerAction(code: string, idx: number, answer: number) {
   return answerRaceRoom(await requireUserId(), String(code ?? ""), Number(idx), Number(answer));
 }
 
 /* ---------- party games (tug of war, buzzer quiz, boss battle) ---------- */
 
-export async function partyCreateAction(game: PartyGame) { return createPartyRoom(await requireUserId(), game); }
+export async function partyCreateAction(game: PartyGame, level?: number) { return createPartyRoom(await requireUserId(), game, level); }
 export async function partyJoinAction(code: string) { return joinPartyRoom(await requireUserId(), String(code ?? "")); }
 export async function partyRoomAction(code: string) { return getPartyRoom(await requireUserId(), String(code ?? "")); }
 export async function partyStartAction(code: string) { return startPartyRoom(await requireUserId(), String(code ?? "")); }
-export async function partySwitchAction(code: string, game: PartyGame) { return switchPartyGame(await requireUserId(), String(code ?? ""), game); }
+export async function partySwitchAction(code: string, game: PartyGame, level?: number) { return switchPartyGame(await requireUserId(), String(code ?? ""), game, level); }
 export async function partyThrowAction(code: string, targetKey: string) { return throwPartyRoom(await requireUserId(), String(code ?? ""), String(targetKey ?? "")); }
 export async function partyTargetAction(code: string, round: number, steps: string) { return targetPartyRoom(await requireUserId(), String(code ?? ""), Math.floor(Number(round)), String(steps ?? "")); }
 export async function partyVaultAction(code: string, round: number, kind: string, value: number) { return vaultPartyRoom(await requireUserId(), String(code ?? ""), Math.floor(Number(round)), String(kind ?? ""), Number(value)); }

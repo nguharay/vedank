@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
+import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { Sprite } from "../Art";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
 import { castleQuestion } from "@/lib/game/minigames";
 
 type Sound = ReturnType<typeof useSound>;
-type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void; autoStart?: boolean; onFriends?: () => void };
+type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void; onFriends?: () => void };
 
 /* ---------- 🐸 River Hop ----------
    A frog crosses a river of LANES lanes of drifting lily pads. Each hop is a
@@ -36,11 +37,12 @@ type Hop = { from: { x: number; y: number }; to: Spot; at: number };
 
 const clock = () => performance.now();
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
-function readBest() { try { return Number(localStorage.getItem(BEST_KEY) || 0); } catch { return 0; } }
-function writeBest(v: number) { try { localStorage.setItem(BEST_KEY, String(v)); } catch {} }
+function readBest(key: string) { try { return Number(localStorage.getItem(key) || 0); } catch { return 0; } }
+function writeBest(key: string, v: number) { try { localStorage.setItem(key, String(v)); } catch {} }
 
-export function RiverHop({ lang, sound, celebrate, autoStart, onFriends }: Props) {
+export function RiverHop({ lang, sound, celebrate, onFriends }: Props) {
   const ja = lang === "ja";
+  const { speed, rate, at: speedAt, choose } = useSpeed("river");
   const [phase, setPhase] = useState<"ready" | "play" | "over">("ready");
   const [pads, setPads] = useState<Pad[]>([]);
   const [goal, setGoal] = useState<(number | null)[]>([null, null, null]);
@@ -86,7 +88,7 @@ export function RiverHop({ lang, sound, celebrate, autoStart, onFriends }: Props
     const st = s.current;
     const L = loop();
     const dir = p.lane % 2 === 0 ? 1 : -1;
-    const d = (((p.base + dir * laneSpeed(st.river, p.lane) * ((now - st.t0) / 1000)) % L) + L) % L;
+    const d = (((p.base + dir * laneSpeed(st.river, p.lane) * rate.current * ((now - st.t0) / 1000)) % L) + L) % L;
     return d - PAD_HALF * 2;
   }
   const goalX = (i: number) => goalAt(i, size().w);
@@ -229,7 +231,7 @@ export function RiverHop({ lang, sound, celebrate, autoStart, onFriends }: Props
     buildRiver();
     st.frog = { lane: -1, padId: null, x: size().w / 2 };
     setScore(0); setCombo(0); setLives(LIVES); setRiver(1); setHops(0); setNewBest(false); setPop(null); setSplash(null); setBanner(null);
-    setBest(readBest());
+    setBest(readBest(bestKeyAt(BEST_KEY, speedAt.current)));
     setPhase("play");
     ask();
     st.raf = requestAnimationFrame(frame);
@@ -238,16 +240,12 @@ export function RiverHop({ lang, sound, celebrate, autoStart, onFriends }: Props
     const st = s.current;
     if (st.over) return;
     st.over = true; cancelAnimationFrame(st.raf);
-    const prev = readBest();
-    if (st.score > prev) { writeBest(st.score); setBest(st.score); setNewBest(true); celebrate(); } else setBest(prev);
+    const prev = readBest(bestKeyAt(BEST_KEY, speedAt.current));
+    if (st.score > prev) { writeBest(bestKeyAt(BEST_KEY, speedAt.current), st.score); setBest(st.score); setNewBest(true); celebrate(); } else setBest(prev);
     setPhase("over");
   }
-  /* opened from its "watch first" demo: skip the ready card */
-  useEffect(() => {
-    if (!autoStart) return;
-    const t = setTimeout(() => start(), 0);
-    return () => clearTimeout(t);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* start at the speed tapped (Play again keeps the last one) */
+  function play(sp: Speed) { choose(sp); start(); }
 
 
   return (
@@ -300,7 +298,7 @@ export function RiverHop({ lang, sound, celebrate, autoStart, onFriends }: Props
               {ja ? "答えの数字がかいてあるハスの葉をタップして、かえるをジャンプさせよう！流されて川のはしまで行くとドボン。むこう岸まで行けたらクリア！"
                   : "Tap the lily pad with the answer to hop the frog onto it. Don't drift off the edge! Reach the far bank to cross the river."}
             </p>
-            <button className="btn btn-primary" onClick={start}>{ja ? "ケロッとスタート！" : "Hop in!"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
             {onFriends && <button className="btn arcade-friends" onClick={onFriends}>👥 {ja ? "友だちと対戦" : "Race your friends"}</button>}
           </div>
         )}
@@ -309,7 +307,7 @@ export function RiverHop({ lang, sound, celebrate, autoStart, onFriends }: Props
           <div className="rg-card">
             <div className="rg-card-title">{newBest && score > 0 ? (ja ? "自己ベスト更新！" : "New best!") : (ja ? "ドボン！おしまい" : "Splash! Game over")}</div>
             <div className="match-done-line mono">{score} {ja ? "点" : "pts"} · {ja ? `川 ${river}` : `River ${river}`} · {ja ? "ベスト" : "best"} {best}</div>
-            <button className="btn btn-primary" onClick={start}>{ja ? "もう一回" : "Again"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
             {onFriends && <button className="btn arcade-friends" onClick={onFriends}>👥 {ja ? "友だちと対戦" : "Race your friends"}</button>}
           </div>
         )}

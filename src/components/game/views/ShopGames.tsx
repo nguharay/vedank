@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
+import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { Sprite } from "../Art";
 import { Person, type PersonMood } from "../Person";
 import { fmt, haptic } from "../util";
@@ -13,7 +14,7 @@ import {
 import { ROSTER } from "../monsters";
 
 type Sound = ReturnType<typeof useSound>;
-type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void; autoStart?: boolean };
+type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void; };
 
 function readBest(key: string) {
   try { return Number(localStorage.getItem(key) || 0); } catch { return 0; }
@@ -42,8 +43,9 @@ type Seat =
   | { state: "waiting"; face: number; bill: SushiBill; deadline: number; total: number }
   | { state: "leaving"; face: number; happy: boolean; until: number; text: string };
 
-export function SushiShop({ lang, sound, celebrate, autoStart }: Props) {
+export function SushiShop({ lang, sound, celebrate }: Props) {
   const ja = lang === "ja";
+  const { speed, rate, at: speedAt, choose } = useSpeed("sushi");
   const [phase, setPhase] = useState<"ready" | "open" | "closed">("ready");
   const [seats, setSeats] = useState<Seat[]>([]);
   const [sel, setSel] = useState<number | null>(null);
@@ -80,7 +82,7 @@ export function SushiShop({ lang, sound, celebrate, autoStart }: Props) {
         const shown = Math.min(plates, Math.floor(((t - seat.start) / (seat.until - seat.start)) * plates) + 1);
         if (t >= seat.until) {
           changed = true;
-          const secs = sushiPatience(s.served);
+          const secs = sushiPatience(s.served) / rate.current;
           return { state: "waiting", face: seat.face, bill: seat.bill, deadline: t + secs * 1000, total: secs * 1000 };
         }
         if (shown !== seat.shown) { changed = true; return { ...seat, shown }; }
@@ -108,7 +110,7 @@ export function SushiShop({ lang, sound, celebrate, autoStart }: Props) {
     const s = st.current;
     s.served = 0; s.sales = 0; s.strikes = 0; s.t0 = t;
     setServed(0); setSales(0); setStrikes(0); selRef.current = null; setSel(null); setPicked(null); setNewBest(false);
-    setBest(readBest(SUSHI_KEY));
+    setBest(readBest(bestKeyAt(SUSHI_KEY, speedAt.current)));
     commit(Array.from({ length: SEATS }, (_, i) => ({ state: "empty", until: t + 400 + i * 1500 } as Seat)));
     setPhase("open");
     s.timer = setInterval(tick, 100);
@@ -117,8 +119,8 @@ export function SushiShop({ lang, sound, celebrate, autoStart }: Props) {
   function close() {
     clearInterval(st.current.timer);
     const sc = st.current.sales;
-    const prev = readBest(SUSHI_KEY);
-    if (sc > prev) { writeBest(SUSHI_KEY, sc); setBest(sc); setNewBest(true); celebrate(); } else setBest(prev);
+    const prev = readBest(bestKeyAt(SUSHI_KEY, speedAt.current));
+    if (sc > prev) { writeBest(bestKeyAt(SUSHI_KEY, speedAt.current), sc); setBest(sc); setNewBest(true); celebrate(); } else setBest(prev);
     setPhase("closed");
   }
 
@@ -170,12 +172,8 @@ export function SushiShop({ lang, sound, celebrate, autoStart }: Props) {
   const selSeat = sel !== null ? seats[sel] : null;
   const bill = selSeat && selSeat.state === "waiting" ? selSeat.bill : null;
 
-  /* opened from its "watch first" demo: skip the ready card */
-  useEffect(() => {
-    if (!autoStart) return;
-    const t = setTimeout(() => open(), 0);
-    return () => clearTimeout(t);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* start at the speed tapped (Play again keeps the last one) */
+  function play(sp: Speed) { choose(sp); open(); }
 
   return (
     <div className="rg">
@@ -253,7 +251,7 @@ export function SushiShop({ lang, sound, celebrate, autoStart }: Props) {
                 <span key={p.id}><i style={{ ["--plate" as string]: p.color }} />{yen(p.yen)}</span>
               ))}
             </div>
-            <button className="btn btn-primary" onClick={open}>{ja ? "開店！" : "Open the shop!"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
         {phase === "closed" && <RunResults game="sushi" score={sales} prevBest={best} newBest={newBest} lang={lang} onAgain={open} detail={ja ? `${served}人` : `${served} served`} />}
@@ -261,7 +259,7 @@ export function SushiShop({ lang, sound, celebrate, autoStart }: Props) {
           <div className="rg-card">
             <div className="rg-card-title">{newBest && sales > 0 ? (ja ? "売上ベスト更新！" : "Best day ever!") : (ja ? "閉店です" : "Closing time")}</div>
             <div className="match-done-line mono">{yen(sales)} · {ja ? `レベル ${sushiLevel(served)}` : `Level ${sushiLevel(served)}`} · {served} {ja ? "人" : "served"} · {ja ? "ベスト" : "best"} {yen(best)}</div>
-            <button className="btn btn-primary" onClick={open}>{ja ? "もう一日" : "Open again"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
       </div>
@@ -306,8 +304,9 @@ const FREEZE_COST = 40, BOMB_COST = 60;
 
 type Foe = { id: number; emoji: string; hp: number; boss: boolean; row: number; q: ChoiceRound };
 
-export function CastleDefense({ lang, sound, celebrate, autoStart }: Props) {
+export function CastleDefense({ lang, sound, celebrate }: Props) {
   const ja = lang === "ja";
+  const { speed, rate, at: speedAt, choose } = useSpeed("castle");
   const [phase, setPhase] = useState<"ready" | "play" | "between" | "over">("ready");
   const [foes, setFoes] = useState<Foe[]>([]);
   const [wave, setWave] = useState(1);
@@ -341,7 +340,7 @@ export function CastleDefense({ lang, sound, celebrate, autoStart }: Props) {
     const foe: Foe = { id: st.nextId++, emoji: m.emoji, hp: isBoss ? 3 : 1, boss: isBoss, row: st.nextId % 2, q: castleQuestion(st.wave) };
     st.pos.set(foe.id, 1.02);
     st.toSpawn -= 1;
-    st.nextSpawn = now + w.gapMs;
+    st.nextSpawn = now + w.gapMs / rate.current;
     commitFoes([...st.foes, foe]);
   }
 
@@ -357,7 +356,7 @@ export function CastleDefense({ lang, sound, celebrate, autoStart }: Props) {
     let reached: number[] = [];
     for (const f of st.foes) {
       let p = st.pos.get(f.id) ?? 1;
-      if (!isFrozen) p -= w.speed * dt;
+      if (!isFrozen) p -= w.speed * dt * rate.current;
       st.pos.set(f.id, p);
       const el = foeEls.current.get(f.id);
       if (el) el.style.transform = `translate3d(${p * width}px,0,0)`;
@@ -454,7 +453,7 @@ export function CastleDefense({ lang, sound, celebrate, autoStart }: Props) {
     const st = s.current;
     st.pos.clear(); st.hearts = 5; st.coins = 0; st.score = 0; st.streak = 0; st.over = false; st.frozenUntil = 0;
     setHearts(5); setCoins(0); setScore(0); setNewBest(false); setFrozen(false);
-    setBest(readBest(CASTLE_KEY));
+    setBest(readBest(bestKeyAt(CASTLE_KEY, speedAt.current)));
     commitFoes([]);
     startWave(1);
   }
@@ -463,20 +462,16 @@ export function CastleDefense({ lang, sound, celebrate, autoStart }: Props) {
     stopAll();
     const st = s.current;
     st.over = true;
-    const prev = readBest(CASTLE_KEY);
-    if (st.score > prev) { writeBest(CASTLE_KEY, st.score); setBest(st.score); setNewBest(true); celebrate(); } else setBest(prev);
+    const prev = readBest(bestKeyAt(CASTLE_KEY, speedAt.current));
+    if (st.score > prev) { writeBest(bestKeyAt(CASTLE_KEY, speedAt.current), st.score); setBest(st.score); setNewBest(true); celebrate(); } else setBest(prev);
     setPhase("over");
   }
 
   /* same rule as frontFoe(), from state so it can render */
   const front = phase === "play" && foes.length ? foes.reduce((a, b) => (a.id < b.id ? a : b)) : null;
 
-  /* opened from its "watch first" demo: skip the ready card */
-  useEffect(() => {
-    if (!autoStart) return;
-    const t = setTimeout(() => start(), 0);
-    return () => clearTimeout(t);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* start at the speed tapped (Play again keeps the last one) */
+  function play(sp: Speed) { choose(sp); start(); }
 
   return (
     <div className="rg">
@@ -515,7 +510,7 @@ export function CastleDefense({ lang, sound, celebrate, autoStart }: Props) {
               {ja ? "モンスターがお城にせまってくる！先頭のモンスターの計算に答えると矢が飛ぶよ。5ウェーブごとにボス登場。"
                   : "Monsters march on your castle! Answer the front monster's sum to fire an arrow. A boss comes every 5 waves."}
             </p>
-            <button className="btn btn-primary" onClick={start}>{ja ? "たたかう！" : "Defend!"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
         {phase === "between" && (
@@ -531,7 +526,7 @@ export function CastleDefense({ lang, sound, celebrate, autoStart }: Props) {
           <div className="rg-card">
             <div className="rg-card-title">{newBest && score > 0 ? (ja ? "自己ベスト更新！" : "New best!") : (ja ? "お城がおちた…" : "The castle fell…")}</div>
             <div className="match-done-line mono">{ja ? `ウェーブ ${wave}` : `Wave ${wave}`} · {score} {ja ? "点" : "pts"} · {ja ? "ベスト" : "best"} {best}</div>
-            <button className="btn btn-primary" onClick={start}>{ja ? "もう一回" : "Try again"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
       </div>

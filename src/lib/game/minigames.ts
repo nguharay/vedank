@@ -412,15 +412,22 @@ export const RACE_ROOM_MAX = 50;
    stream) if it repeats one of the previous few, so a room never gets the
    same sum twice in a row, and follows the variety rules above. The sequence
    is cached per seed. */
-const roomSeqs = new Map<number, ChoiceRound[]>();
-export function raceQuestion(seed: number, i: number): ChoiceRound {
-  let seq = roomSeqs.get(seed);
-  if (!seq) { seq = []; roomSeqs.set(seed, seq); if (roomSeqs.size > 200) roomSeqs.delete(roomSeqs.keys().next().value!); }
+const roomSeqs = new Map<string, ChoiceRound[]>();
+/* A room's mode moves the sums along the same ramp: easy stays in the first
+   band (single digits and small teens), hard starts where normal is after
+   several questions. Rooms made before modes have none and play as normal. */
+export type RoomLevel = 0 | 1 | 2;
+export const roomLevel = (v: unknown): RoomLevel => (v === 0 || v === 2 ? v : 1);
+const rampAt = (n: number, level: RoomLevel) => (level === 0 ? Math.min(n, 5) : level === 2 ? n + 10 : n);
+export function raceQuestion(seed: number, i: number, level: RoomLevel = 1): ChoiceRound {
+  const key = `${seed}:${level}`;
+  let seq = roomSeqs.get(key);
+  if (!seq) { seq = []; roomSeqs.set(key, seq); if (roomSeqs.size > 200) roomSeqs.delete(roomSeqs.keys().next().value!); }
   while (seq.length <= i) {
     const n = seq.length;
     const rand = seededRandom((seed ^ Math.imul(n + 1, 2654435761)) >>> 0);
     const recent = seq.slice(Math.max(0, n - 8)).map((q) => q.prompt);
-    const q = withSeededRandom(rand, () => choiceFor(pickFor(n, recent)));
+    const q = withSeededRandom(rand, () => choiceFor(pickFor(rampAt(n, level), recent)));
     seq.push(q);
   }
   return seq[i];

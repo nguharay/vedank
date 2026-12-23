@@ -21,7 +21,7 @@
 
    Pure functions only: the server stores the state and checks answers, the
    client draws it. */
-import { raceQuestion, type ChoiceRound } from "./minigames";
+import { raceQuestion, roomLevel, type ChoiceRound, type RoomLevel } from "./minigames";
 import { targetInfo, targetPuzzle, tText } from "./target";
 import { vaultInfo, vaultPuzzle } from "./vault";
 
@@ -95,18 +95,31 @@ export type PartyState = {
   drip?: number;
   /* Vault Crackers played alone: the clock, stretched by the mode */
   vtime?: number;
+  /* the room's mode, picked by the host (none = normal). Solo games leave it
+     out: there the mode sets how quick the computer is instead. */
+  level?: RoomLevel;
 };
+
+/* What a room's mode changes (easy / normal / hard):
+     the answer-as-fast-as-you-can games   how hard the sums are
+     Buzzer Quiz                           the sums, and the time per question
+     Bingo, Target Hunt, Vault Crackers    how long the clock runs */
+export const levelOf = (st: { level?: unknown }): RoomLevel => roomLevel(st.level);
+export const buzzMs = (level: RoomLevel) => [20_000, BUZZ_Q_MS, 9_000][level];
+export const bingoCallMs = (level: RoomLevel) => [7_500, BINGO_CALL_MS, 3_500][level];
+export const targetTime = (level: RoomLevel) => [1.5, 1, 0.67][level];
+export const vaultTime = (st: PartyState) => st.vtime ?? [1.5, 1, 0.6][levelOf(st)];
 
 /* Each player's own sums (tug): seeded by the room and their slot, so
    the server can check an answer without storing the questions. */
-export const partyQuestion = (seed: number, slot: number, idx: number): ChoiceRound => raceQuestion((seed + slot * 7919) >>> 0, idx);
+export const partyQuestion = (seed: number, slot: number, idx: number, level: RoomLevel = 1): ChoiceRound => raceQuestion((seed + slot * 7919) >>> 0, idx, level);
 /* The race games: everyone gets the same sums in the same order. */
-export const raceGameQuestion = (seed: number, idx: number): ChoiceRound => raceQuestion((seed ^ 0x2f1a7c3d) >>> 0, idx);
+export const raceGameQuestion = (seed: number, idx: number, level: RoomLevel = 1): ChoiceRound => raceQuestion((seed ^ 0x2f1a7c3d) >>> 0, idx, level);
 /* the sum a player answers next in an answer-per-player game */
-export const myPartyQuestion = (game: PartyGame, seed: number, slot: number, idx: number): ChoiceRound =>
-  isRaceGame(game) ? raceGameQuestion(seed, idx) : partyQuestion(seed, slot, idx);
+export const myPartyQuestion = (game: PartyGame, seed: number, slot: number, idx: number, level: RoomLevel = 1): ChoiceRound =>
+  isRaceGame(game) ? raceGameQuestion(seed, idx, level) : partyQuestion(seed, slot, idx, level);
 /* The buzzer's shared sum for question q. */
-export const buzzQuestion = (seed: number, q: number): ChoiceRound => raceQuestion(seed, q);
+export const buzzQuestion = (seed: number, q: number, level: RoomLevel = 1): ChoiceRound => raceQuestion(seed, q, level);
 
 export type PartyStatus = "lobby" | "countdown" | "playing" | "done";
 
@@ -158,14 +171,14 @@ export const marksOf = (mask: number) => { let n = 0; for (let m = mask; m; m &=
 /* how many sums have been called (the one on screen included) */
 export function bingoCalled(st: PartyState, now: number): number {
   if (st.startAt === null || now < st.startAt) return 0;
-  return Math.min(BINGO_CALLS, Math.floor((now - st.startAt) / BINGO_CALL_MS) + 1);
+  return Math.min(BINGO_CALLS, Math.floor((now - st.startAt) / bingoCallMs(levelOf(st))) + 1);
 }
 export type BingoInfo = { called: number; callEndsAt: number; winner: string | null; over: boolean };
 export function bingoInfo(st: PartyState, now: number): BingoInfo {
   const called = bingoCalled(st, now);
   const winner = st.wins[0] ?? null;
-  const timeUp = st.startAt !== null && now >= st.startAt + BINGO_CALLS * BINGO_CALL_MS;
-  return { called, callEndsAt: (st.startAt ?? now) + called * BINGO_CALL_MS, winner, over: !!winner || timeUp };
+  const timeUp = st.startAt !== null && now >= st.startAt + BINGO_CALLS * bingoCallMs(levelOf(st));
+  return { called, callEndsAt: (st.startAt ?? now) + called * bingoCallMs(levelOf(st)), winner, over: !!winner || timeUp };
 }
 
 /* a race: wins[0] is the first to the goal */
@@ -254,12 +267,12 @@ export function turfIsMine(st: PartyState, i: number, id: string): boolean {
    (raceQuestion's bands are by index: 0–5, 6–13, 14+). */
 export function turfQuestion(st: PartyState, i: number, forId: string): ChoiceRound {
   const v = turfVal(st, turfKey("v", i));
-  return turfQuestionFor(st.seed, i, v, turfGoldTiles(turfN(st)).includes(i), turfOwnerSlot(st, i) >= 0 && !turfIsMine(st, i, forId));
+  return turfQuestionFor(st.seed, i, v, turfGoldTiles(turfN(st)).includes(i), turfOwnerSlot(st, i) >= 0 && !turfIsMine(st, i, forId), levelOf(st));
 }
 /* the same, from what a phone's view knows about a tile */
-export function turfQuestionFor(seed: number, i: number, v: number, gold: boolean, steal: boolean): ChoiceRound {
+export function turfQuestionFor(seed: number, i: number, v: number, gold: boolean, steal: boolean, level: RoomLevel = 1): ChoiceRound {
   const idx = gold ? 14 + (v % 10) : steal ? 6 + (v % 8) : v % 6;
-  return raceQuestion((seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0, idx);
+  return raceQuestion((seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0, idx, level);
 }
 export const turfNeighbours = (n: number, i: number) => {
   const r = Math.floor(i / n), c = i % n, out: number[] = [];
@@ -355,8 +368,8 @@ export function partyStatus(st: PartyState, now: number): PartyStatus {
   if (st.game === "tug") return tugInfo(st, now).winner !== null ? "done" : "playing";
   if (st.game === "bingo") return bingoInfo(st, now).over ? "done" : "playing";
   if (isRaceGame(st.game)) return raceInfo(st, now).over ? "done" : "playing";
-  if (st.game === "target") return targetInfo(st.seed, st.startAt, st.wins, now).over ? "done" : "playing";
-  if (st.game === "vault") return vaultInfo(st.seed, st.startAt, st.wins, now, st.vtime ?? 1).over ? "done" : "playing";
+  if (st.game === "target") return targetInfo(st.seed, st.startAt, st.wins, now, targetTime(levelOf(st))).over ? "done" : "playing";
+  if (st.game === "vault") return vaultInfo(st.seed, st.startAt, st.wins, now, vaultTime(st)).over ? "done" : "playing";
   return st.q >= BUZZ_QS ? "done" : "playing";
 }
 
@@ -386,6 +399,7 @@ export type PartyView = {
   now: number;
   startAt: number | null;
   seed: number;
+  level: RoomLevel;
   round: number;
   mySlot: number;
   players: { key: string; name: string; team: 0 | 1; done: number; me: boolean; host: boolean; score: number; cpu?: boolean }[];
@@ -426,11 +440,11 @@ export function buildPartyView(st: PartyState, o: { code: string; hostId: string
   const entries = Object.entries(st.players).sort((a, b) => a[1].joinedAt - b[1].joinedAt);
   const keyOf = new Map(entries.map(([id], i) => [id, `p${i}`]));
   const buzzScore = (id: string) => st.wins.filter((w) => w === id).length;
-  const tInfo = st.game === "target" && st.startAt !== null ? targetInfo(st.seed, st.startAt, st.wins, o.now) : null;
-  const vInfo = st.game === "vault" && st.startAt !== null ? vaultInfo(st.seed, st.startAt, st.wins, o.now, st.vtime ?? 1) : null;
+  const tInfo = st.game === "target" && st.startAt !== null ? targetInfo(st.seed, st.startAt, st.wins, o.now, targetTime(levelOf(st))) : null;
+  const vInfo = st.game === "vault" && st.startAt !== null ? vaultInfo(st.seed, st.startAt, st.wins, o.now, vaultTime(st)) : null;
   return {
     code: o.code, game: st.game, status: partyStatus(st, o.now), isHost: o.hostId === o.viewerId, inRoom: o.viewerId in st.players,
-    now: o.now, startAt: st.startAt, seed: st.seed, round: st.round, mySlot: st.players[o.viewerId]?.slot ?? 0,
+    now: o.now, startAt: st.startAt, seed: st.seed, level: levelOf(st), round: st.round, mySlot: st.players[o.viewerId]?.slot ?? 0,
     players: entries.map(([id, p]) => ({
       key: keyOf.get(id)!, name: p.name, team: p.team, done: p.done, me: id === o.viewerId, host: id === o.hostId,
       score: st.game === "target" ? (tInfo?.total[id] ?? 0) : st.game === "vault" ? (vInfo?.total ?? 0) : st.game === "buzz" ? buzzScore(id) : st.game === "bingo" ? marksOf(p.done) : st.game === "tower" ? towerPlayer(st, id).height : isTurfGame(st.game) ? turfPlayer(st, id).score : p.done, cpu: id.startsWith("cpu:") || undefined,

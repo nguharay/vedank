@@ -19,7 +19,7 @@
 
    `level` sets how quick the computer is. */
 import {
-  PARTY_COUNTDOWN_MS, BUZZ_QS, BUZZ_Q_MS, BUZZ_GAP_MS, BINGO_CALL_MS,
+  vaultTime, PARTY_COUNTDOWN_MS, BUZZ_QS, BUZZ_Q_MS, BUZZ_GAP_MS, BINGO_CALL_MS,
   myPartyQuestion, buzzQuestion, partyStatus, bingoCalls, bingoCard, bingoCalled, hasBingo, isRaceGame, RACE_GOAL,
   towerKey, towerVal, towerGain, towerPlayer,
   isTurfGame, turfN, turfCapture, turfQuestion, turfMiss, turfIsMine, turfLocked, turfGoldTiles, turfLinesThrough, turfOwnerId, turfVal,
@@ -371,7 +371,7 @@ export function soloTarget(st: PartyState, now: number, round: number, steps: TS
 /* Vault Crackers: my guess for the vault on now (the same checks the server makes) */
 export function soloVault(st: PartyState, now: number, round: number, guess: number): PartyState {
   if (st.game !== "vault" || st.startAt === null || partyStatus(st, now) !== "playing") return st;
-  const info = vaultInfo(st.seed, st.startAt, st.wins, now, st.vtime ?? 1);
+  const info = vaultInfo(st.seed, st.startAt, st.wins, now, vaultTime(st));
   if (info.phase !== "play" || info.r !== round || !Number.isInteger(guess) || guess < 0 || guess > 99_999) return st;
   if (st.wins.filter((w) => w?.startsWith(`g|${round}|${SOLO_ME}|`)).length >= VAULT_MAX_GUESSES) return st;
   return { ...st, wins: [...st.wins, vaultMoveStr("g", round, SOLO_ME, now, guess)] };

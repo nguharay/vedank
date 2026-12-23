@@ -111,7 +111,7 @@ export const UNLOCK_AT: Record<string, number> = {
   ninja: 0, runner: 0, pop: 0, match: 0, ttt: 0,
   sushi: 0, castle: 0, memory: 0, konbini: 0, digitsum: 0,
   rhythm: 0, crossword: 0, crossmath: 0,
-  race: 0, sprint: 0, space: 0, river: 0,
+  race: 0, sprint: 0, space: 0, river: 0, slide: 0,
 };
 export const GAME_NAMES: Record<string, [string, string]> = {
   ninja: ["Ninja Slice", "忍者スライス"], runner: ["Math Runner", "計算ランナー"], pop: ["Number Pop", "かずの風船ポップ"],
@@ -123,6 +123,7 @@ export const GAME_NAMES: Record<string, [string, string]> = {
   race: ["Math Race", "計算レース"],
   sprint: ["Matchstick Sprint", "マッチ棒スプリント"], ttt: ["Tic-Tac-Toe", "三目ならべ"],
   space: ["Space Blaster", "スペースシューター"], river: ["River Hop", "かえるジャンプ"],
+  slide: ["Slide Blocks", "スライドブロック"],
 };
 
 /* ?unlockall in the address (or the saved flag) opens everything — for teachers and testing */

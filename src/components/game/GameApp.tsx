@@ -111,6 +111,7 @@ const CrossMath = dynamic(() => import("./views/TownGames").then((m) => m.CrossM
 const RhythmTap = dynamic(() => import("./views/RhythmTap").then((m) => m.RhythmTap), { ssr: false });
 const NinjaSlice = dynamic(() => import("./views/NinjaSlice").then((m) => m.NinjaSlice), { ssr: false });
 const SpaceBlaster = dynamic(() => import("./views/SpaceBlaster").then((m) => m.SpaceBlaster), { ssr: false });
+const SlideBlocks = dynamic(() => import("./views/SlideBlocks").then((m) => m.SlideBlocks), { ssr: false });
 const RiverHop = dynamic(() => import("./views/RiverHop").then((m) => m.RiverHop), { ssr: false });
 import type { HomeGameId } from "./homeGames";
 import { StoryIntro } from "./StoryIntro";
@@ -120,6 +121,7 @@ import { RewardsLayer } from "./Rewards";
 import { Tour, TOUR_KEY } from "./Tour";
 import { isUnlocked, gamesToUnlock, seedPlayed, CARDS, ownedCards, awardLevelCards } from "@/lib/game/progression";
 import { ArcadeMarks } from "./views/RunResults";
+import { SPEEDS, SpeedPick, bestKeyAt, readSpeed, type Speed } from "./views/SpeedPick";
 import { track, trackAppOpen, setAudience, trackScreen } from "@/lib/analytics";
 import { useTheme } from "./useTheme";
 import { useSkins, SKINS, skinName, skinBlurb, skinUnlockLabel } from "./useSkins";
@@ -249,7 +251,7 @@ export function GameApp({
     for (let r = 1; r <= 9; r++) for (let c = 1; c <= 9; c++) if (1 + ((r * c - 1) % 9) === t) out.push(`${r}×${c}`);
     return out.join("  ");
   };
-  const GAME_VIEWS: View[] = ["match", "memory", "quick", "ttt", "pop", "runner", "race", "sushi", "castle", "konbini", "crossword", "crossmath", "rhythm", "ninja", "party", "space", "river"];
+  const GAME_VIEWS: View[] = ["match", "memory", "quick", "ttt", "pop", "runner", "race", "sushi", "castle", "konbini", "crossword", "crossmath", "rhythm", "ninja", "party", "space", "river", "slide"];
   const [quickId, setQuickId] = useState<string>("digitsum");
   const [delAsk, setDelAsk] = useState(false);
   const [delBusy, setDelBusy] = useState(false);
@@ -1035,7 +1037,7 @@ export function GameApp({
   /* Guests get a taste — the first two topics, Blitz, Game of the Day and
      three shelf games — and a lock everywhere else. Everything is one tap
      from a sign-up that keeps their progress. */
-  const GUEST_GAMES = new Set(["match", "memory", "pop", "runner", "race", "sushi", "castle", "konbini", "crossword", "crossmath", "rhythm", "ninja", "space", "river"]);
+  const GUEST_GAMES = new Set(["match", "memory", "pop", "runner", "race", "sushi", "castle", "konbini", "crossword", "crossmath", "rhythm", "ninja", "space", "river", "slide"]);
   const [lockOpen, setLockOpen] = useState<string | null>(null);
   /* a room code from a shared ?rr= link, handed to the race view once */
   const [raceJoinCode, setRaceJoinCode] = useState<string | null>(null);
@@ -2165,6 +2167,7 @@ export function GameApp({
         konbini: Number(localStorage.getItem("sutraSprint.konbiniBest") || 0),
         crossword: Number(localStorage.getItem("sutraSprint.crossBest") || 0),
         crossmath: Number(localStorage.getItem("sutraSprint.crossMathBest") || 0),
+        slide: Number(localStorage.getItem("sutraSprint.slideSolved") || 0),
         rhythm: Number(localStorage.getItem("sutraSprint.rhythmBest") || 0),
         ninja: Number(localStorage.getItem("sutraSprint.ninjaBest") || 0),
         space: Number(localStorage.getItem("sutraSprint.spaceBest") || 0),
@@ -2184,7 +2187,6 @@ export function GameApp({
     if (id && !isUnlocked(id)) { window.dispatchEvent(new CustomEvent("vedank:locked", { detail: { game: id } })); track("locked_tap", { game: id, detail: "progress" }); return; }
     /* the first few times, a short demo plays first (Ninja Slice has its own) */
     if (id && demoDue(id)) { markDemoSeen(id); setGameDemo({ id, go: fn }); track("demo_view", { game: id }); return; }
-    setAutoStartFor(null);
     if (id) track("game_open", { game: id });
     if (id) nudgeBest(id);
     fn();
@@ -2193,7 +2195,7 @@ export function GameApp({
      games the player already has a record in */
   const [bestNudge, setBestNudge] = useState<{ id: string; best: number } | null>(null);
   function nudgeBest(id: string) {
-    const best = gameBests[id] ?? 0;
+    const best = id === "slide" ? 0 : gameBests[id] ?? 0;      /* a count of puzzles, not a score to beat */
     if (best > 0) setBestNudge({ id, best });
   }
   useEffect(() => {
@@ -2205,8 +2207,6 @@ export function GameApp({
   /* the Play tab's filter chips; a card with any of its kinds matching stays */
   const [gameFilter, setGameFilter] = useState<GameFilter>("all");
   const gf = (kinds: string) => gameFilter === "all" || kinds.split(" ").includes(gameFilter);
-  /* a game opened from its demo starts at once instead of showing its ready card */
-  const [autoStartFor, setAutoStartFor] = useState<string | null>(null);
   const [gameDemo, setGameDemo] = useState<{ id: string; go: () => void; replay?: boolean } | null>(null);
   /* launch any game by id — for the unlock / "try this next" buttons */
   function launchGame(id: string) {
@@ -2308,8 +2308,21 @@ export function GameApp({
   const popLivesRef = useRef(3);
 
   function popClear() { if (popTimer.current) { clearTimeout(popTimer.current); popTimer.current = null; } }
+  /* the game opens on its three speeds; tapping one starts it */
+  const [popSpeed, setPopSpeed] = useState<Speed>(1);
+  const popAt = useRef<Speed>(1);
+  const [popReady, setPopReady] = useState(false);
   function startPop() {
-    try { setPopBest(Number(localStorage.getItem("sutraSprint.popBest") || 0)); } catch {}
+    popClear();
+    popAt.current = readSpeed("pop"); setPopSpeed(popAt.current);
+    setPopScore(0); setPopCombo(0); setPopStreak(0); setPopLives(3);
+    setPopOver(null); setPopRound(null); setPopPhase("hidden");
+    setPopReady(true); setView("pop");
+  }
+  function playPop(sp: Speed) {
+    popAt.current = sp; setPopSpeed(sp); setPopReady(false);
+    try { localStorage.setItem("sutraSprint.speed.pop", String(sp)); } catch {}
+    try { setPopBest(Number(localStorage.getItem(bestKeyAt("sutraSprint.popBest", sp)) || 0)); } catch {}
     popClear();
     setPopScore(0); setPopCombo(0); setPopStreak(0); setPopLives(3); popLivesRef.current = 3;
     setPopOver(null); setPopHit(null);
@@ -2321,7 +2334,7 @@ export function GameApp({
     popClear();
     popTimer.current = setTimeout(() => {
       setPopRound(buildPopRound(streak)); setPopHit(null); setPopPhase("up");
-      popTimer.current = setTimeout(() => popMiss(streak, null), popUpMs(streak));
+      popTimer.current = setTimeout(() => popMiss(streak, null), popUpMs(streak) / SPEEDS[popAt.current].rate);
     }, delay);
   }
   function popMiss(streak: number, hole: number | null) {
@@ -2348,7 +2361,7 @@ export function GameApp({
     popClear();
     setPopScore((sc) => {
       const best = sc > popBest;
-      if (best) { setPopBest(sc); try { localStorage.setItem("sutraSprint.popBest", String(sc)); } catch {} }
+      if (best) { setPopBest(sc); try { localStorage.setItem(bestKeyAt("sutraSprint.popBest", popAt.current), String(sc)); } catch {} }
       setPopOver({ score: sc, best });
       return sc;
     });
@@ -3677,7 +3690,7 @@ export function GameApp({
       )}
       {gameDemo && (
         <GameDemo id={gameDemo.id} lang={lang} onClose={() => setGameDemo(null)}
-          onStart={() => { const { id, go, replay } = gameDemo; setGameDemo(null); if (replay) return; setAutoStartFor(id); track("game_open", { game: id, after_demo: true }); nudgeBest(id); go(); }} />
+          onStart={() => { const { id, go, replay } = gameDemo; setGameDemo(null); if (replay) return; track("game_open", { game: id, after_demo: true }); nudgeBest(id); go(); }} />
       )}
 
       {pushAsk && (
@@ -4709,6 +4722,15 @@ export function GameApp({
               </span>
               <span className="game-card-go">›</span>
             </button>
+            <button hidden={!gf("puzzle")} className="ttt-card slide-feature" onClick={shelf(() => setView("slide"), "slide")}>
+              <CardArt id="slide" />
+              <span className="ttt-card-body">
+                <span className="ttt-card-name">{lang === "ja" ? "スライドブロック" : "Slide Blocks"}<span className="feature-new">NEW</span></span>
+                <span className="ttt-card-sub">{lang === "ja" ? "木のブロックをすべらせて、数字をならべたり絵を作ったり！" : "Slide the wooden blocks to order the numbers or make the picture!"}</span>
+                {(gameBests.slide ?? 0) > 0 && <span className="feature-best mono">{lang === "ja" ? `${gameBests.slide}問クリア` : `${gameBests.slide} solved`}</span>}
+              </span>
+              <span className="game-card-go">›</span>
+            </button>
             <button hidden={!gf("friends action")} className={`ttt-card race-feature${isUnlocked("race") ? "" : " prog-locked"}`} onClick={shelf(() => setView("race"), "race")}>
               <CardArt id="race" />
               <span className="ttt-card-body">
@@ -4849,17 +4871,17 @@ export function GameApp({
 
         {view === "runner" && (
           <section className="view active">
-            <RunnerGame lang={lang} sound={sound} autoStart={autoStartFor === "runner"} celebrate={() => confetti.burstCenter(60, 0.35)} />
+            <RunnerGame lang={lang} sound={sound} celebrate={() => confetti.burstCenter(60, 0.35)} />
           </section>
         )}
         {view === "space" && (
           <section className="view active">
-            <SpaceBlaster lang={lang} sound={sound} autoStart={autoStartFor === "space"} celebrate={() => confetti.burstCenter(80, 0.35)} onFriends={() => { setPartyFirst("space"); setView("party"); }} />
+            <SpaceBlaster lang={lang} sound={sound} celebrate={() => confetti.burstCenter(80, 0.35)} onFriends={() => { setPartyFirst("space"); setView("party"); }} />
           </section>
         )}
         {view === "river" && (
           <section className="view active">
-            <RiverHop lang={lang} sound={sound} autoStart={autoStartFor === "river"} celebrate={() => confetti.burstCenter(80, 0.35)} onFriends={() => { setPartyFirst("river"); setView("party"); }} />
+            <RiverHop lang={lang} sound={sound} celebrate={() => confetti.burstCenter(80, 0.35)} onFriends={() => { setPartyFirst("river"); setView("party"); }} />
           </section>
         )}
         {view === "ninja" && (
@@ -4874,7 +4896,7 @@ export function GameApp({
         )}
         {view === "konbini" && (
           <section className="view active">
-            <KonbiniCashier lang={lang} sound={sound} autoStart={autoStartFor === "konbini"} celebrate={() => confetti.burstCenter(70, 0.35)} />
+            <KonbiniCashier lang={lang} sound={sound} celebrate={() => confetti.burstCenter(70, 0.35)} />
           </section>
         )}
         {view === "crossword" && (
@@ -4887,14 +4909,19 @@ export function GameApp({
             <CrossMath lang={lang} sound={sound} celebrate={() => confetti.burstCenter(70, 0.35)} />
           </section>
         )}
+        {view === "slide" && (
+          <section className="view active">
+            <SlideBlocks lang={lang} sound={sound} celebrate={() => confetti.burstCenter(80, 0.35)} />
+          </section>
+        )}
         {view === "sushi" && (
           <section className="view active">
-            <SushiShop lang={lang} sound={sound} autoStart={autoStartFor === "sushi"} celebrate={() => confetti.burstCenter(70, 0.35)} />
+            <SushiShop lang={lang} sound={sound} celebrate={() => confetti.burstCenter(70, 0.35)} />
           </section>
         )}
         {view === "castle" && (
           <section className="view active">
-            <CastleDefense lang={lang} sound={sound} autoStart={autoStartFor === "castle"} celebrate={() => confetti.burstCenter(80, 0.35)} />
+            <CastleDefense lang={lang} sound={sound} celebrate={() => confetti.burstCenter(80, 0.35)} />
           </section>
         )}
         {view === "party" && (
@@ -4930,7 +4957,13 @@ export function GameApp({
               </div>
             </div>
 
-            {!popOver && (
+            {popReady && (
+              <div className="match-done">
+                <div className="match-done-title">{lang === "ja" ? "🎈 かずの風船ポップ" : "🎈 Number Pop"}</div>
+                <SpeedPick speed={popSpeed} ja={lang === "ja"} onPick={playPop} />
+              </div>
+            )}
+            {!popReady && !popOver && (
               <>
                 <div className="pop-prompt mono">{popRound ? `${popRound.prompt} = ?` : "…"}</div>
                 <div className={`pop-grid ${popPhase}`}>
@@ -4958,7 +4991,7 @@ export function GameApp({
                 <div className="match-done-line mono">
                   <RollUp to={popOver.score} /> {lang === "ja" ? "点" : "pts"} · {lang === "ja" ? "ベスト" : "best"} {popBest}
                 </div>
-                <button className="btn btn-primary match-again" onClick={startPop}>{lang === "ja" ? "もう一回" : "Play again"}</button>
+                <SpeedPick speed={popSpeed} ja={lang === "ja"} onPick={playPop} />
               </div>
             )}
           </section>

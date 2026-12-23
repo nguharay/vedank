@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
+import { SPEEDS, SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { Sprite } from "../Art";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
@@ -31,7 +32,7 @@ const PERFECT = 0.14, GOOD = 0.42;           /* seconds either side of the beat 
 const RHYTHM_KEY = "sutraSprint.rhythmBest";
 const NOTE_Y = 52;
 
-const bpmFor = (stage: number) => Math.min(150, 84 + (stage - 1) * 9);
+const bpmFor = (stage: number, rate: number) => Math.round(Math.min(150, 84 + (stage - 1) * 9) * rate);
 const beatsPerRowFor = (stage: number) => (stage <= 2 ? 4 : stage <= 5 ? 3 : 2);
 
 type Row = { id: number; time: number; fall: number; q: ChoiceRound; stage: number; result: null | "perfect" | "good" | "miss"; picked: number | null };
@@ -45,11 +46,12 @@ const rand = () => Math.random();
 let judgeKey = 0;
 const nextJudgeKey = () => ++judgeKey;
 
-function readBest() { try { return Number(localStorage.getItem(RHYTHM_KEY) || 0); } catch { return 0; } }
-function writeBest(v: number) { try { localStorage.setItem(RHYTHM_KEY, String(v)); } catch {} }
+function readBest(key: string) { try { return Number(localStorage.getItem(key) || 0); } catch { return 0; } }
+function writeBest(key: string, v: number) { try { localStorage.setItem(key, String(v)); } catch {} }
 
 export function RhythmTap({ lang, sound, celebrate }: Props) {
   const ja = lang === "ja";
+  const { speed, rate, at: speedAt, choose } = useSpeed("rhythm");
   const [phase, setPhase] = useState<"ready" | "play" | "over">("ready");
   const [rows, setRows] = useState<Row[]>([]);
   const [score, setScore] = useState(0);
@@ -66,7 +68,7 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
   const g = useRef({
     ctx: null as AudioContext | null, master: null as GainNode | null, noise: null as AudioBuffer | null,
     raf: 0, rows: [] as Row[], nextId: 1, rowCount: 0,
-    beatIdx: 0, nextBeatTime: 0, beatsSinceRow: 0, beatLen: 60 / bpmFor(1),
+    beatIdx: 0, nextBeatTime: 0, beatsSinceRow: 0, beatLen: 60 / bpmFor(1, 1),
     audioBeatIdx: 0, pendingBeats: [] as { time: number; idx: number; stage: number }[],
     score: 0, combo: 0, lives: LIVES, stage: 1, shown: 1, over: false,
   });
@@ -133,7 +135,7 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
           const rowStage = 1 + Math.floor(st.rowCount / STAGE_ROWS);
           if (rowStage !== st.stage) {
             st.stage = rowStage;
-            st.beatLen = 60 / bpmFor(rowStage);
+            st.beatLen = 60 / bpmFor(rowStage, rate.current);
           }
           const fall = 2 * beatsPerRowFor(rowStage) * st.beatLen;
           st.rowCount++;
@@ -155,7 +157,7 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
     /* schedule audio slightly ahead */
     while (st.pendingBeats.length && st.pendingBeats[0].time < now + 0.2) {
       const b = st.pendingBeats.shift()!;
-      if (sound.on) playBeat(b.time, b.idx, 60 / bpmFor(b.stage));
+      if (sound.on) playBeat(b.time, b.idx, 60 / bpmFor(b.stage, rate.current));
     }
     const h = trackRef.current?.clientHeight ?? 380;
     const hitY = h * 0.78;
@@ -227,11 +229,11 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
     const st = g.current;
     Object.assign(st, {
       ctx, master, noise, rows: [], nextId: 1, rowCount: 0, beatIdx: 0, beatsSinceRow: 0,
-      stage: 1, beatLen: 60 / bpmFor(1), nextBeatTime: ctx.currentTime + 0.6, pendingBeats: [],
+      stage: 1, beatLen: 60 / bpmFor(1, rate.current), nextBeatTime: ctx.currentTime + 0.6, pendingBeats: [],
       score: 0, combo: 0, lives: LIVES, shown: 1, over: false,
     });
     setRows([]); setScore(0); setCombo(0); setLives(LIVES); setStage(1); setNewBest(false); setJudge(null);
-    setBest(readBest());
+    setBest(readBest(bestKeyAt(RHYTHM_KEY, speedAt.current)));
     setPhase("play");
     st.raf = requestAnimationFrame(frame);
   }
@@ -243,10 +245,13 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
     stopAll();
     /* clear the lanes so the results card isn't sitting on frozen rows */
     st.rows = []; setRows([]);
-    const prev = readBest();
-    if (st.score > prev) { writeBest(st.score); setBest(st.score); setNewBest(true); celebrate(); } else setBest(prev);
+    const prev = readBest(bestKeyAt(RHYTHM_KEY, speedAt.current));
+    if (st.score > prev) { writeBest(bestKeyAt(RHYTHM_KEY, speedAt.current), st.score); setBest(st.score); setNewBest(true); celebrate(); } else setBest(prev);
     setPhase("over");
   }
+
+  /* start at the speed tapped (Play again keeps the last one) */
+  function play(sp: Speed) { choose(sp); start(); }
 
   /* keyboard: 1 / 2 / 3 or ← ↓ → */
   useEffect(() => {
@@ -270,7 +275,7 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
       <div className="rhythm-track" ref={trackRef}>
         <div className="rhythm-lanes" aria-hidden="true"><i /><i /><i /></div>
         <div className="rhythm-hitline" aria-hidden="true" />
-        <div className="rhythm-stage mono">{ja ? `ステージ ${stage}` : `Stage ${stage}`} · {bpmFor(stage)} BPM</div>
+        <div className="rhythm-stage mono">{ja ? `ステージ ${stage}` : `Stage ${stage}`} · {bpmFor(stage, SPEEDS[speed].rate)} BPM</div>
         {rows.map((r) => (
           <div key={r.id} className={`rhythm-row${r.result ? ` ${r.result}` : ""}`} ref={(el) => { if (el) rowEls.current.set(r.id, el); else rowEls.current.delete(r.id); }}>
             <span className="rhythm-q mono">{r.q.prompt}</span>
@@ -292,7 +297,7 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
               {ja ? "音楽にあわせて答えが落ちてくる！線に来たときに正しい答えのレーンをタップ。ぴったりならパーフェクト！（音を出してね）"
                   : "Answers fall to the beat. Tap the lane with the right answer as it hits the line, on the beat for PERFECT! (Sound on!)"}
             </p>
-            <button className="btn btn-primary" onClick={start}>{ja ? "スタート ♪" : "Start ♪"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
         {phase === "over" && <RunResults game="rhythm" score={score} prevBest={best} newBest={newBest} lang={lang} onAgain={start} detail={ja ? `ステージ ${stage}` : `Stage ${stage}`} />}
@@ -300,7 +305,7 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
           <div className="rg-card">
             <div className="rg-card-title">{newBest && score > 0 ? (ja ? "自己ベスト更新！" : "New best!") : (ja ? "演奏おわり" : "Song over")}</div>
             <div className="match-done-line mono">{score} {ja ? "点" : "pts"} · {ja ? `ステージ ${stage}` : `Stage ${stage}`} · {ja ? "ベスト" : "best"} {best}</div>
-            <button className="btn btn-primary" onClick={start}>{ja ? "もう一回 ♪" : "Play again ♪"}</button>
+            <SpeedPick speed={speed} ja={ja} onPick={play} />
           </div>
         )}
       </div>
