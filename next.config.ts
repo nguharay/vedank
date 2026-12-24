@@ -5,6 +5,21 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  /* Other websites may not show the game inside their own page. Our own
+     vedankacademy.com pages still can. */
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self' https://vedankacademy.com https://*.vedankacademy.com",
+          },
+        ],
+      },
+    ];
+  },
   /* One public address: pages on the old vedank.vercel.app move to
      game.vedankacademy.com, so a sign-in on one is never missing on the other.
      Kept out on purpose: /api (the reminder cron and other background calls

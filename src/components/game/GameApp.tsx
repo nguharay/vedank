@@ -3439,6 +3439,7 @@ export function GameApp({
                 )}
               </>
             )}
+            <p className="menu-copyright">© 2026 VedAnk Academy<br />{lang === "ja" ? "無断転載・複製を禁じます" : "All rights reserved."}</p>
           </div>
         </>
       )}
