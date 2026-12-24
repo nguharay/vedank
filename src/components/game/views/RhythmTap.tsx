@@ -274,6 +274,7 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
 
       <div className="rhythm-track" ref={trackRef}>
         <div className="rhythm-lanes" aria-hidden="true"><i /><i /><i /></div>
+        <span className="rhythm-note-art" aria-hidden="true"><Sprite id="note" /></span>
         <div className="rhythm-hitline" aria-hidden="true" />
         <div className="rhythm-stage mono">{ja ? `ステージ ${stage}` : `Stage ${stage}`} · {bpmFor(stage, SPEEDS[speed].rate)} BPM</div>
         {rows.map((r) => (

@@ -5,7 +5,7 @@ import { RunResults } from "./RunResults";
 import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { track } from "@/lib/analytics";
 import { SITE_URL } from "@/lib/site";
-import { EmojiArt, Sprite } from "../Art";
+import { EmojiArt, Kart, Sprite } from "../Art";
 import { useRoomPoll } from "../useRoomPoll";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
@@ -432,20 +432,20 @@ function CpuRace({ lang, sound, celebrate, onOnline }: Props & { onOnline: () =>
           <div className="race-finish" aria-hidden="true"><span>GOAL</span></div>
           <div className="race-lane" style={{ left: "16.6%" }}>
             <div className="race-runner rival" ref={(el) => { rivalRefs.current[0] = el; }} style={{ bottom: at(0) }}>
-              <span className="race-emoji"><EmojiArt e={level.rivals[0].emoji} /></span>
+              <Kart e={level.rivals[0].emoji} />
               <span className="race-name">{ja ? level.rivals[0].nameJa : level.rivals[0].name}</span>
             </div>
           </div>
           <div className="race-lane" style={{ left: "50%" }}>
             <div className={`race-runner me${stumble ? " stumble" : ""}`} style={{ bottom: at(done / RACE_GOAL) }}>
               {dash?.ok && <span key={dash.k} className="race-boost" aria-hidden="true" />}
-              <span className="race-boy"><Sprite id="hero" /></span>
+              <span className="race-kart"><Sprite id="rk-hero" /></span>
               <span className="race-name you">{ja ? "きみ" : "You"}</span>
             </div>
           </div>
           <div className="race-lane" style={{ left: "83.3%" }}>
             <div className="race-runner rival" ref={(el) => { rivalRefs.current[1] = el; }} style={{ bottom: at(0) }}>
-              <span className="race-emoji"><EmojiArt e={level.rivals[1].emoji} /></span>
+              <Kart e={level.rivals[1].emoji} />
               <span className="race-name">{ja ? level.rivals[1].nameJa : level.rivals[1].name}</span>
             </div>
           </div>
@@ -763,8 +763,8 @@ function OnlineRace({ lang, sound, celebrate, joinCode, onJoined, onBack }: Prop
               <div key={p.key} className="race-lane" style={{ left: laneLeft(i) }}>
                 <div className={`race-runner online${p.me ? " me" : ""}${p.me && stumble ? " stumble" : ""}`} style={{ bottom: at(done / goal) }}>
                   {p.me
-                    ? <span className="race-boy"><Sprite id="hero" /></span>
-                    : <span className="race-emoji">{FRIEND_AVATARS[idx % FRIEND_AVATARS.length]}</span>}
+                    ? <span className="race-kart"><Sprite id="rk-hero" /></span>
+                    : <Kart e={FRIEND_AVATARS[idx % FRIEND_AVATARS.length]} />}
                   <span className={`race-name${p.me ? " you" : ""}`}>{crowd && status !== "lobby" ? `${placeLabel(placeOf(p.key))} ` : ""}{p.me ? (ja ? "きみ" : "You") : p.name}</span>
                 </div>
               </div>
