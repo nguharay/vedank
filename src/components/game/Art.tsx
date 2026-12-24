@@ -190,6 +190,17 @@ export function CardArt({ id }: { id: string }) {
     </span>
   );
 }
+/* the rendered twin of an emoji (scripts/render3d/items.js); an emoji with no
+   picture shows as itself */
+const EMOJI_ART: Record<string, string> = {
+  "👾": "m-blip", "🐙": "m-tako", "🦖": "m-rex", "🦊": "m-fox", "🤖": "m-robo", "🦂": "m-scorp", "🥷": "m-ninja", "🦇": "m-bat", "🐺": "m-wolf", "🦈": "m-shark",
+  "🐢": "r-turtle", "🐌": "r-snail", "🐰": "r-rabbit", "🐆": "r-cheetah",
+  "🍙": "k-onigiri", "🍵": "k-tea", "🥪": "k-sando", "🍗": "k-karaage", "🍦": "k-ice", "🍱": "k-bento", "🥟": "k-nikuman", "☕": "k-coffee", "🍮": "k-pudding", "🍞": "k-bread",
+};
+export function EmojiArt({ e }: { e: string }) {
+  const id = EMOJI_ART[e];
+  return id ? <Sprite id={id} className="emoji-art" /> : <>{e}</>;
+}
 export function Sprite({ id, className = "" }: { id: string; className?: string }) {
   return <img className={`sprite ${className}`} src={`/games/sprites/${id}.webp`} alt="" draggable={false} />;
 }

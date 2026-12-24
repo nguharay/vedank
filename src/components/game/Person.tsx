@@ -3,6 +3,8 @@
    in the same world as the boy — not like emoji. `seed` picks a stable mix
    of skin, hair style, hair colour and clothes; `mood` changes the mouth
    and brows. No glasses, on purpose. */
+import { useId } from "react";
+
 export type PersonMood = "happy" | "wait" | "cross" | "angry";
 
 const SKIN = ["#EFCBA6", "#F3D6B6", "#DDAE85", "#C8906A", "#F6DCC4"];
@@ -17,6 +19,7 @@ function pick<T>(a: readonly T[], seed: number, salt: number): T {
 }
 
 export function Person({ seed, mood = "wait", size }: { seed: number; mood?: PersonMood; size?: number }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const skin = pick(SKIN, seed, 1);
   const style: Style = pick(STYLES, seed, 2);
   const hair = style === "elder" ? "#C9C4BE" : pick(HAIR, seed, 3);
@@ -31,6 +34,17 @@ export function Person({ seed, mood = "wait", size }: { seed: number; mood?: Per
 
   return (
     <svg viewBox="0 0 68 68" width={size ?? "100%"} height={size ?? "100%"} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      {/* light from the top left, laid over the head and body so they read as round */}
+      <defs>
+        <radialGradient id={`${uid}h`} cx=".34" cy=".24" r=".82">
+          <stop offset="0" stopColor="#fff" stopOpacity=".62" /><stop offset=".34" stopColor="#fff" stopOpacity=".1" />
+          <stop offset=".62" stopColor="#3a1a10" stopOpacity=".04" /><stop offset="1" stopColor="#3a1408" stopOpacity=".3" />
+        </radialGradient>
+        <linearGradient id={`${uid}b`} x1="0" y1="0" x2="1" y2=".35">
+          <stop offset="0" stopColor="#fff" stopOpacity=".1" /><stop offset=".24" stopColor="#fff" stopOpacity=".42" />
+          <stop offset=".55" stopColor="#1a0a20" stopOpacity=".05" /><stop offset="1" stopColor="#1a0a20" stopOpacity=".46" />
+        </linearGradient>
+      </defs>
       <ellipse cx="34" cy="65.2" rx="14" ry="2.2" fill="#000" opacity=".12" />
       {/* long hair falls behind the shoulders */}
       {(style === "long" || style === "ponytail") && (
@@ -40,6 +54,8 @@ export function Person({ seed, mood = "wait", size }: { seed: number; mood?: Per
       <rect x="19" y="40" width="30" height="24" rx="8" fill={shirt} />
       <rect x="19.2" y="53.4" width="29.6" height="4.8" rx="2.4" fill={trim} opacity=".85" />
       <path d="M28 40.4 L34 46 L40 40.4" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" opacity=".7" />
+      <rect x="19" y="40" width="30" height="24" rx="8" fill={`url(#${uid}b)`} />
+      <ellipse cx="34" cy="44" rx="12" ry="3.4" fill="#1a0a20" opacity=".22" />
       {/* face */}
       <circle cx="34" cy="29.6" r="16" fill={skin} />
       {/* hair on top */}
@@ -71,6 +87,8 @@ export function Person({ seed, mood = "wait", size }: { seed: number; mood?: Per
           <path d="M28.6 39.8 Q34 43.6 39.4 39.8 Q34 41.4 28.6 39.8 Z" fill={hair} />
         </>
       )}
+      <circle cx="34" cy="29.6" r="16.4" fill={`url(#${uid}h)`} />
+      {style === "bun" && <circle cx="34" cy="11.4" r="6.4" fill={`url(#${uid}h)`} />}
       {/* cheeks — pinker when cross */}
       <ellipse cx="23.9" cy="32.4" rx="2.5" ry="1.35" fill={mood === "angry" ? "#E88080" : "#EDB5B5"} />
       <ellipse cx="44.1" cy="32.4" rx="2.5" ry="1.35" fill={mood === "angry" ? "#E88080" : "#EDB5B5"} />

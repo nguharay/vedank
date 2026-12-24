@@ -5,7 +5,7 @@ import { RunResults } from "./RunResults";
 import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { track } from "@/lib/analytics";
 import { SITE_URL } from "@/lib/site";
-import { Sprite } from "../Art";
+import { EmojiArt, Sprite } from "../Art";
 import { useRoomPoll } from "../useRoomPoll";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
@@ -423,7 +423,7 @@ function CpuRace({ lang, sound, celebrate, onOnline }: Props & { onOnline: () =>
           <span className="race-progress-bar"><i style={{ width: `${(done / RACE_GOAL) * 100}%` }} /></span>
           <span className="race-progress-flag">🏁</span>
           {level.rivals.map((r, i) => (
-            <span key={r.id} className="race-mark rival" ref={(el) => { markerRefs.current[i] = el; }} style={{ left: "0%" }}>{r.emoji}</span>
+            <span key={r.id} className="race-mark rival" ref={(el) => { markerRefs.current[i] = el; }} style={{ left: "0%" }}><EmojiArt e={r.emoji} /></span>
           ))}
           <span className="race-mark me" style={{ left: `${(done / RACE_GOAL) * 100}%` }}>{ja ? "きみ" : "YOU"}</span>
         </div>
@@ -432,7 +432,7 @@ function CpuRace({ lang, sound, celebrate, onOnline }: Props & { onOnline: () =>
           <div className="race-finish" aria-hidden="true"><span>GOAL</span></div>
           <div className="race-lane" style={{ left: "16.6%" }}>
             <div className="race-runner rival" ref={(el) => { rivalRefs.current[0] = el; }} style={{ bottom: at(0) }}>
-              <span className="race-emoji">{level.rivals[0].emoji}</span>
+              <span className="race-emoji"><EmojiArt e={level.rivals[0].emoji} /></span>
               <span className="race-name">{ja ? level.rivals[0].nameJa : level.rivals[0].name}</span>
             </div>
           </div>
@@ -445,7 +445,7 @@ function CpuRace({ lang, sound, celebrate, onOnline }: Props & { onOnline: () =>
           </div>
           <div className="race-lane" style={{ left: "83.3%" }}>
             <div className="race-runner rival" ref={(el) => { rivalRefs.current[1] = el; }} style={{ bottom: at(0) }}>
-              <span className="race-emoji">{level.rivals[1].emoji}</span>
+              <span className="race-emoji"><EmojiArt e={level.rivals[1].emoji} /></span>
               <span className="race-name">{ja ? level.rivals[1].nameJa : level.rivals[1].name}</span>
             </div>
           </div>
@@ -466,7 +466,7 @@ function CpuRace({ lang, sound, celebrate, onOnline }: Props & { onOnline: () =>
                 return (
                   <button key={l.id} className={`race-lvbtn${l.id === lvId ? " on" : ""}${locked ? " locked" : ""}`}
                     disabled={locked} onClick={() => setLvId(l.id)} aria-pressed={l.id === lvId}>
-                    <span className="race-lvbtn-emo">{locked ? "🔒" : `${l.rivals[0].emoji}${l.rivals[1].emoji}`}</span>
+                    <span className="race-lvbtn-emo">{locked ? "🔒" : <><EmojiArt e={l.rivals[0].emoji} /><EmojiArt e={l.rivals[1].emoji} /></>}</span>
                     <span className="race-lvbtn-name">Lv.{l.id}</span>
                     <span className="race-lvbtn-sub">{ja ? l.nameJa : l.name}</span>
                   </button>

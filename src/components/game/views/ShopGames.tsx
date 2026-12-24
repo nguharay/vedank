@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
 import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
-import { Sprite } from "../Art";
+import { EmojiArt, Sprite } from "../Art";
 import { Person, type PersonMood } from "../Person";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
@@ -36,6 +36,7 @@ const jitter = (ms: number) => Math.random() * ms;
 const newFace = () => Math.floor(Math.random() * 100000);
 const SUSHI_KEY = "sutraSprint.sushiBest";
 const SEATS = 3;
+const SUSHI_ART: Record<string, string> = { w: "s-tamago", b: "s-salmon", r: "s-kappa", g: "s-ebi", k: "s-toro" };
 
 type Seat =
   | { state: "empty"; until: number }
@@ -197,7 +198,7 @@ export function SushiShop({ lang, sound, celebrate }: Props) {
             {[0, 1].map((h) => (
               <span key={h} className="sushi-belt-half">
                 {PLATES.concat(PLATES).map((p, i) => (
-                  <span key={i} className="sushi-dish" style={{ ["--plate" as string]: p.color }}><span>{p.sushi}</span></span>
+                  <span key={i} className="sushi-dish" style={{ ["--plate" as string]: p.color }}><Sprite id={SUSHI_ART[p.id]} /></span>
                 ))}
               </span>
             ))}
@@ -496,7 +497,7 @@ export function CastleDefense({ lang, sound, celebrate }: Props) {
             <div key={f.id} className={`castle-foe row${f.row}${f.boss ? " boss" : ""}${front?.id === f.id ? " target" : ""}`}
               ref={(el) => { if (el) foeEls.current.set(f.id, el); else foeEls.current.delete(f.id); }}>
               {front?.id === f.id && <span className="castle-foe-q mono">{f.q.prompt}</span>}
-              <span className="castle-foe-emoji">{f.emoji}</span>
+              <span className="castle-foe-emoji"><EmojiArt e={f.emoji} /></span>
               {f.boss && <span className="castle-foe-hp">{"♥".repeat(f.hp)}</span>}
             </div>
           ))}

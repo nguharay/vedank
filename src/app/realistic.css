@@ -182,3 +182,111 @@ header{ border-bottom:0; box-shadow:0 1px 0 var(--ink-line), 0 8px 20px -12px rg
 
 /* Lesson number badge: --ink flips to near white in dark mode, so pin a dark badge under the white number. */
 .node-wrap .node-level{ background:linear-gradient(180deg,#5a4fa0,#2f2867); color:#fff; }
+
+/* ======== Inside the games, round two ========
+   3D food, goods and creatures (scripts/render3d/items.js), real boards under
+   the tile games, and the how-to-play scenes on the same pictures. */
+
+/* scoreboard: label over value, so no label ever breaks into a column */
+.match-stat{ flex-direction:column; align-items:center; justify-content:center; gap:1px !important; padding:6px 8px; }
+.match-stat-k, .match-stat-v{ white-space:nowrap; line-height:1.25; }
+.match-stat-v:not(.mono){ font-size:14px; }
+/* the December snow drifts behind the game, never over a number */
+#app{ isolation:isolate; }
+.snow-over{ z-index:-1; }
+
+/* ---- card and tile games: a board to play on ---- */
+.match-grid{ padding:10px 9px; gap:9px 8px; border-radius:22px; border:7px solid transparent;
+  background:radial-gradient(120% 90% at 30% 10%, rgba(255,255,255,.2), transparent 55%) padding-box, repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 4px) padding-box, linear-gradient(160deg,#2c9763,#0f5637) padding-box,
+    linear-gradient(135deg,#c98f52,#7d4a22 45%,#a86c38 70%,#5e3515) border-box;
+  box-shadow:inset 0 5px 14px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.35), 0 16px 30px -12px rgba(30,20,60,.6); }
+.match-grid .match-tile{ border-radius:12px; padding:4px 1px; }
+.match-grid .match-tile .fit-text{ font-size:clamp(13px, calc(150cqw / var(--units)), 30px); }
+/* Number Match: ivory tiles with a jade back */
+.match-grid .match-tile:not(.mem-tile){ background:linear-gradient(170deg,#fffdf4,#f3ead2 70%,#e8dbb9); color:#1f3f86; border:0;
+  box-shadow:inset 0 2px 0 #fff, inset 0 -2px 3px rgba(120,90,30,.18), 0 4px 0 #dccfa8, 0 9px 0 #17794f, 0 15px 14px -4px rgba(0,20,10,.6); margin-bottom:5px; text-shadow:0 1px 0 #fff; }
+.match-grid .match-tile.ans:not(.mem-tile){ color:#b3232b; }
+.match-grid .match-tile.picked:not(.mem-tile){ background:linear-gradient(170deg,#fff7c9,#ffd95e); transform:translateY(-7px); box-shadow:inset 0 2px 0 #fff, 0 4px 0 #dcae3a, 0 9px 0 #17794f, 0 22px 18px -4px rgba(0,20,10,.55), 0 0 20px rgba(255,217,94,.7); }
+.match-grid .match-tile.wrong:not(.mem-tile){ background:linear-gradient(170deg,#ffd9d4,#ff8f88); }
+/* Memory: playing cards */
+.match-grid:has(.mem-tile){ background:radial-gradient(120% 90% at 30% 10%, rgba(255,255,255,.2), transparent 55%) padding-box, repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 4px) padding-box, linear-gradient(160deg,#b0304a,#5f1029) padding-box, linear-gradient(135deg,#c98f52,#7d4a22 45%,#a86c38 70%,#5e3515) border-box; }
+.match-grid .mem-tile{ position:relative; color:#6b3b00; text-shadow:none;
+  background:radial-gradient(circle at 50% 50%, #ffe9a8 0 13px, #c98d10 14px 16px, transparent 17px), repeating-linear-gradient(45deg, rgba(255,255,255,.13) 0 2px, transparent 2px 11px), repeating-linear-gradient(-45deg, rgba(255,255,255,.13) 0 2px, transparent 2px 11px), linear-gradient(160deg,#3d6fe0,#1b2f86);
+  box-shadow:inset 0 0 0 5px #fffaf0, inset 0 0 0 7px #d9a93c, 0 3px 0 #cfc4ae, 0 10px 14px -3px rgba(30,0,10,.65); }
+.match-grid .mem-tile:not(.up) .fit-text{ font-size:18px; }
+.match-grid .mem-tile.up{ background:linear-gradient(170deg,#ffffff,#f4efe2); color:#1f3f86; box-shadow:inset 0 0 0 1px rgba(120,90,30,.25), 0 3px 0 #cfc4ae, 0 14px 18px -3px rgba(30,0,10,.6); animation:card-flip .26s ease-out; }
+.match-grid .mem-tile.up.ans{ background:linear-gradient(170deg,#ffffff,#f4efe2); color:#b3232b; }
+@keyframes card-flip{ from{ transform:perspective(500px) rotateY(88deg); } to{ transform:perspective(500px) rotateY(0); } }
+.match-grid .match-tile.cleared{ opacity:.16; box-shadow:none; animation:none; }
+/* Number Crossword: enamel cells set into a wooden tray */
+.cross-grid{ padding:18px 16px 14px; max-width:372px; border-radius:22px; background:linear-gradient(180deg,rgba(255,240,210,.14),transparent 30%), url(/games/board.webp) center / cover, #a86c38; box-shadow:inset 0 2px 0 rgba(255,235,200,.5), inset 0 0 0 5px rgba(80,42,12,.35), 0 16px 28px -12px rgba(30,20,60,.65); }
+.cross-cell{ border:0; border-radius:12px; background:linear-gradient(170deg,#fffdf6,#efe3c6); color:#2b2140; box-shadow:inset 0 2px 0 #fff, 0 4px 0 #b58a4e, 0 10px 12px -4px rgba(50,25,5,.65); }
+.cross-cell.blank{ background:linear-gradient(180deg,#5b3514,#7a4b22); color:#ffe9b8; box-shadow:inset 0 5px 10px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,235,200,.45); }
+.cross-cell.sel{ box-shadow:inset 0 5px 10px rgba(0,0,0,.45), 0 0 0 3px #ffcf3a, 0 0 18px rgba(255,207,58,.75); }
+.cross-cell.ok{ background:linear-gradient(170deg,#c9f7ad,#6fd04f); color:#14480c; } .cross-cell.wrong{ background:linear-gradient(170deg,#ffc4bd,#f0686a); color:#4a0a0c; }
+.cross-sum{ color:#fff3d6; text-shadow:0 2px 3px rgba(40,18,0,.9), 0 0 2px rgba(40,18,0,.9); }
+.cross-key{ border:0; background:var(--key); box-shadow:inset 0 2px 0 var(--edge), 0 4px 0 var(--key-lip), 0 10px 14px -8px rgba(40,28,80,.5); }
+.cross-key.back{ background:var(--key); color:var(--ink); } .cross-key.check{ background:linear-gradient(180deg,#6fdc63,#2e9b46); box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #1b6b2e; }
+
+/* ---- 3D things in the scenes ---- */
+.emoji-art{ filter:none; }
+.illus .sushi-dish{ width:58px; height:50px; margin-top:4px; background:radial-gradient(ellipse at 50% 42%, #fff 0 44%, #e9e6de 46%, var(--plate) 49% 88%, rgba(0,0,0,.25) 100%); box-shadow:inset 0 2px 2px rgba(255,255,255,.6), 0 4px 0 color-mix(in srgb, var(--plate) 60%, #000), 0 8px 6px rgba(0,0,0,.4); filter:none; }
+.illus .sushi-dish > span{ display:block; width:54px; height:54px; margin-top:-12px; filter:drop-shadow(0 3px 2px rgba(40,20,0,.4)); }
+.sushi-stack i{ box-shadow:inset 0 1px 1px rgba(255,255,255,.75), 0 2px 1px rgba(0,0,0,.35); border:0; height:8px; }
+.sushi-face, .konbini-face, .konbini-queue span{ filter:drop-shadow(0 4px 3px rgba(40,20,0,.35)); }
+.konbini-item{ background:none; box-shadow:none; padding:0; margin-top:-22px; }
+.konbini-item > span{ display:block; width:58px; height:58px; font-size:44px; filter:drop-shadow(0 6px 3px rgba(50,25,0,.45)); }
+.konbini-item i{ background:linear-gradient(180deg,#fff,#f0ede4); border-radius:5px; padding:3px 7px; margin-top:-2px; box-shadow:0 2px 4px rgba(40,20,0,.4); }
+.konbini-clerk .sprite{ width:58px; height:58px; margin:-10px 0 0 -8px; filter:drop-shadow(0 4px 3px rgba(40,20,0,.4)); }
+.castle-foe-emoji{ display:block; } .castle-foe-emoji .sprite{ width:60px; height:60px; margin-top:-12px; } .castle-foe.boss .castle-foe-emoji .sprite{ width:104px; height:104px; margin-top:-24px; }
+.castle-foe::after{ content:""; position:absolute; z-index:-1; left:12%; right:12%; bottom:-3px; height:9px; border-radius:50%; background:radial-gradient(rgba(40,20,0,.5),transparent 70%); }
+.race-emoji .sprite{ width:62px; height:62px; } .r3d .race-emoji .sprite{ width:74px; height:74px; margin-bottom:-4px; }
+.race-mark .sprite{ width:24px; height:24px; } .race-lvbtn-emo{ display:inline-flex; } .race-lvbtn-emo .sprite{ width:28px; height:28px; }
+/* lit pads, and a readable stage label over the lamps */
+.rhythm-pad{ border:0; box-shadow:inset 0 3px 0 rgba(255,255,255,.5), inset 0 -6px 10px rgba(0,0,0,.2), 0 5px 0 rgba(0,0,0,.4), 0 0 18px -2px var(--pad); text-shadow:0 2px 3px rgba(0,0,0,.35); }
+.rhythm-pad.p0{ --pad:#2EE6A8; background:linear-gradient(180deg,#6bf5c8,#12b981); } .rhythm-pad.p1{ --pad:#ffb52e; background:linear-gradient(180deg,#ffd06a,#f59a0b); } .rhythm-pad.p2{ --pad:#ff4f9a; background:linear-gradient(180deg,#ff86ba,#e8297c); }
+.rhythm-note, .rhythm-q{ background:linear-gradient(180deg,#fff,#e6e2f3); box-shadow:inset 0 1px 0 #fff, 0 4px 10px rgba(0,0,0,.5); }
+.rhythm-stage{ top:auto; bottom:8px; padding:3px 9px; border-radius:999px; background:rgba(10,4,30,.6); color:#fff; }
+/* the sum sits beside the frog, not on it */
+.river-sign{ left:10px; transform:none; font-size:20px; padding-left:12px; padding-right:12px; }
+.dojo .ninja-sensei em{ white-space:nowrap; }
+.sushi-levelup{ border:0; box-shadow:inset 0 2px 0 rgba(255,255,255,.6), 0 14px 30px -8px rgba(0,0,0,.6); }
+
+/* ---- how to play ---- */
+.dm-box{ border:0; background:linear-gradient(180deg,#fffdf7,#f7f0e1); box-shadow:inset 0 1px 0 #fff, 0 30px 60px -16px rgba(0,0,0,.65); }
+.dm-x, .dm-skip{ border:0; background:linear-gradient(180deg,#fff,#ece8f6); box-shadow:inset 0 1px 0 #fff, 0 2px 0 #c9c2dd, 0 5px 10px -4px rgba(40,28,80,.4); }
+.dm-box .btn-ghost{ --key:linear-gradient(180deg,#fff,#ece8f6); --key-lip:#c9c2dd; color:#3b3660; }
+.dm-stage{ border:0; box-shadow:inset 0 0 0 1px rgba(20,14,40,.2), 0 8px 18px -8px rgba(30,20,60,.5); }
+.dm-prompt, .dm-note, .dm-mon em, .dm-say, .dm-plate{ border:0; background:linear-gradient(180deg,#fff,#ebe8f4); box-shadow:inset 0 1px 0 #fff, 0 4px 10px rgba(20,20,50,.4); }
+.dm-ans, .dm-card, .dm-key{ border:0; background:linear-gradient(180deg,#fff,#ece8f6); box-shadow:inset 0 2px 0 #fff, 0 4px 0 #b9b1d0, 0 9px 12px -4px rgba(30,20,60,.5); }
+.dm-ans.hit, .dm-card.hit, .dm-key.hit{ background:linear-gradient(180deg,#a4ef7a,#4fc63c); box-shadow:inset 0 2px 0 rgba(255,255,255,.6), 0 1px 0 #2f8c25, 0 0 18px rgba(90,220,70,.7); }
+.dm-mon em{ font-size:14px; line-height:1.1; font-weight:900; font-style:normal; top:-32px; }
+.dm-plus{ color:#fff; text-shadow:0 0 2px #1d6b10, 0 2px 0 #1d6b10, 0 3px 8px rgba(0,0,0,.5); }
+.dm-run{ background:url(/games/run-trees.webp) 0 96px / 330px 66px repeat-x, url(/games/run-sky.webp) center 0 / cover no-repeat; }
+.dm-run .dm-ground{ top:150px; height:110px; background:url(/games/run-ground.webp) 0 0 / 200px 52px repeat-x, #b9793f; }
+.dm-run .dm-hero{ width:74px; height:74px; top:84px; left:20px; } .dm-rock-in{ position:absolute; z-index:2; top:112px; left:300px; width:46px; height:46px; animation:dm-rock 2.1s linear both; }
+.dm-race{ background:linear-gradient(180deg,transparent 58px,#5a5e68 58px 186px,#e8443a 186px 192px,#4f9438 192px), url(/games/race.webp) center top / 100% auto no-repeat, #8cc4f5; }
+.dm-lane.l1{ display:none; } .dm-lane.l2{ top:101px; } .dm-lane.l3{ top:144px; } .dm-lane{ height:3px; background:repeating-linear-gradient(90deg,#fff 0 16px,transparent 16px 30px); opacity:.75; }
+.dm-racer{ width:50px; height:50px; filter:drop-shadow(0 5px 3px rgba(0,0,0,.4)); } .dm-racer.r1{ top:52px; } .dm-racer.r2{ top:94px; } .dm-racer.r3{ top:137px; } .dm-goal{ top:58px; height:128px; border:0; }
+.dm-sushi{ background:linear-gradient(180deg,transparent 40%,#c98c55 40%,#a3683a), url(/games/sushi.webp) center 30% / cover; }
+.dm-belt{ height:42px; top:30px; padding-left:6px; display:flex; gap:12px; border-color:#59616b; background:linear-gradient(#8f98a3,#dfe5ea 25%,#b6bec7 80%,#7b848e); } .dm-belt .sprite{ width:42px; height:42px; flex:none; margin-top:-3px; filter:drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
+.dm-castle{ background:url(/games/castle.webp) center 62% / cover; } .dm-castle .dm-ground{ display:none; }
+.dm-keep{ width:92px; height:92px; top:64px; left:2px; filter:drop-shadow(0 6px 4px rgba(40,25,10,.4)); } .dm-mon .sprite{ width:58px; height:58px; margin-top:-12px; filter:drop-shadow(0 5px 3px rgba(40,25,10,.4)); }
+.dm-shop{ background:url(/games/konbini.webp) center top / cover; } .dm-counter{ height:110px; border:0; background:url(/games/counter.webp) center / cover, #b98a57; box-shadow:0 -6px 12px rgba(40,20,0,.28); }
+.dm-good{ position:absolute; right:22px; top:62px; width:54px; height:54px; top:96px; z-index:1; filter:drop-shadow(0 5px 3px rgba(50,25,0,.45)); } .dm-price{ z-index:2; top:142px; right:22px; }
+.dm-cross{ background:linear-gradient(180deg,rgba(255,240,210,.14),transparent 40%), url(/games/board.webp) center / cover; } .dm-cell{ border:0; background:linear-gradient(170deg,#fffdf6,#efe3c6); box-shadow:inset 0 2px 0 #fff, 0 3px 0 #b58a4e, 0 7px 9px -3px rgba(50,25,5,.6); }
+.dm-cell.blank{ background:linear-gradient(180deg,#5b3514,#7a4b22); color:#ffe9b8; box-shadow:inset 0 4px 8px rgba(0,0,0,.6); } .dm-cross.win .dm-cell{ background:linear-gradient(170deg,#c9f7ad,#6fd04f); color:#14480c; box-shadow:inset 0 2px 0 rgba(255,255,255,.6), 0 3px 0 #3f8f2c; } .dm-sum{ color:#fff3d6; text-shadow:0 2px 3px rgba(40,18,0,.9); }
+.dm-rhythm{ background:url(/games/rhythm.webp) center 70% / cover; } .dm-pad{ border:0; box-shadow:inset 0 3px 0 rgba(255,255,255,.5), 0 4px 0 rgba(0,0,0,.4); }
+.dm-pad.p0{ background:linear-gradient(180deg,#6bf5c8,#12b981); } .dm-pad.p1{ background:linear-gradient(180deg,#ffd06a,#f59a0b); } .dm-pad.p2{ background:linear-gradient(180deg,#ff86ba,#e8297c); }
+.dm-sky{ background:url(/games/pop.webp) center / cover; }
+.dm-balloon{ border:0; border-radius:0; } .dm-balloon::after{ display:none; } .dm-balloon i{ position:relative; margin-top:-22px; }
+.dm-balloon.b0{ background:url(/games/sprites/balloon-red.webp) center / contain no-repeat; } .dm-balloon.b1{ background:url(/games/sprites/balloon-yellow.webp) center / contain no-repeat; } .dm-balloon.b2{ background:url(/games/sprites/balloon-blue.webp) center / contain no-repeat; }
+.dm-table{ background:radial-gradient(120% 90% at 30% 10%, rgba(255,255,255,.22), transparent 55%), linear-gradient(160deg,#2c9763,#0f5637); }
+.dm-card.back .dm-rear{ background:radial-gradient(circle at 50% 50%, #ffe9a8 0 15px, #c98d10 16px 18px, transparent 19px), repeating-linear-gradient(45deg, rgba(255,255,255,.13) 0 2px, transparent 2px 11px), linear-gradient(160deg,#3d6fe0,#1b2f86); color:#6b3b00; font-size:20px; box-shadow:inset 0 0 0 4px #fffaf0, inset 0 0 0 6px #d9a93c; }
+.dm-space{ background:url(/games/space.webp) center / cover; } .dm-rock{ border:0; border-radius:0; } .dm-rock.r0{ background:url(/games/sprites/asteroid1.webp) center / contain no-repeat; } .dm-rock.r1{ background:url(/games/sprites/asteroid2.webp) center / contain no-repeat; } .dm-rock.r2{ background:url(/games/sprites/asteroid3.webp) center / contain no-repeat; }
+.dm-ship{ transform:translateX(-50%); width:64px; height:64px; bottom:4px; }
+.dm-river{ background:url(/games/bank-far.webp) center top / 100% 46px no-repeat, url(/games/bank-near.webp) center bottom / 100% 54px no-repeat, url(/games/water.webp) center / cover; }
+.dm-lily, .dm-lily.hit{ border:0; border-radius:0; background:url(/games/sprites/pad.webp) center / contain no-repeat; } .dm-lily.hit{ filter:drop-shadow(0 0 8px #fff9b0); }
+.dm-lily i, .dm-rock i, .dm-balloon i{ background:linear-gradient(180deg,#fff,#e9e6f2); color:#1d1b33; border-radius:8px; padding:3px 7px; font-size:16px; text-shadow:none; box-shadow:0 2px 6px rgba(0,0,0,.45); }
+.dm-frog{ width:58px; height:58px; top:198px; } .dm-frog.hop{ top:100px; }
+@media (prefers-reduced-motion: reduce){ .match-grid .mem-tile.up{ animation:none; } }

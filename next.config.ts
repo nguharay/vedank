@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      /* Game pictures stay on the phone for a week instead of being re-checked
+         with the server on every view. Give a changed picture a new name. */
+      { source: "/games/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
     ];
   },
   /* One public address: pages on the old vedank.vercel.app move to
