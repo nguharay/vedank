@@ -193,10 +193,17 @@ export function CardArt({ id }: { id: string }) {
 /* the rendered twin of an emoji (scripts/render3d/items.js); an emoji with no
    picture shows as itself */
 const EMOJI_ART: Record<string, string> = {
-  "👾": "m-blip", "🐙": "m-tako", "🦖": "m-rex", "🦊": "m-fox", "🤖": "m-robo", "🦂": "m-scorp", "🥷": "m-ninja", "🦇": "m-bat", "🐺": "m-wolf", "🦈": "m-shark",
+  "👾": "m-oni", "🐙": "m-tako", "🦖": "m-rex", "🦊": "m-fox", "🤖": "m-robo", "🦂": "m-scorp", "🥷": "m-ninja", "🦇": "m-bat", "🐺": "m-wolf", "🦈": "m-shark",
   "🐢": "r-turtle", "🐌": "r-snail", "🐰": "r-rabbit", "🐆": "r-cheetah",
   "🍙": "k-onigiri", "🍵": "k-tea", "🥪": "k-sando", "🍗": "k-karaage", "🍦": "k-ice", "🍱": "k-bento", "🥟": "k-nikuman", "☕": "k-coffee", "🍮": "k-pudding", "🍞": "k-bread",
 };
+/* the racers, each in their own go-kart as on the cover; anyone without a
+   picture (friends online) rides the plain kart */
+const KART_ART: Record<string, string> = { "🐢": "rk-turtle", "🐌": "rk-snail", "🐰": "rk-rabbit", "🦊": "rk-fox", "🐆": "rk-cheetah" };
+export function Kart({ e }: { e: string }) {
+  const id = KART_ART[e];
+  return <span className="race-kart"><Sprite id={id ?? "rk-empty"} />{!id && <em>{e}</em>}</span>;
+}
 export function EmojiArt({ e }: { e: string }) {
   const id = EMOJI_ART[e];
   return id ? <Sprite id={id} className="emoji-art" /> : <>{e}</>;

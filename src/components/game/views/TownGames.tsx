@@ -179,6 +179,7 @@ export function KonbiniCashier({ lang, sound, celebrate }: Props) {
             </div>
           )}
           <div className="konbini-counter">
+            <span className="konbini-till" aria-hidden="true"><Sprite id="k-till" /></span>
             <span className="konbini-clerk" aria-hidden="true"><Sprite id="hero" /></span>
             {q && phase === "play" && (
               <div className="konbini-items">

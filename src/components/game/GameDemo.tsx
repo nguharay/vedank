@@ -73,9 +73,9 @@ const DEMOS: Record<string, Demo> = {
     title: ["🏁 Math Race", "🏁 計算レース"], scene: "dm-race", prompt: "7 × 3",
     decor: () => (<>
       <span className="dm-lane l1" /><span className="dm-lane l2" /><span className="dm-lane l3" /><span className="dm-goal">GOAL</span>
-      <span className="dm-racer r1"><Sprite id="r-turtle" /></span>
-      <span className="dm-racer r2 me"><Sprite id="hero" /></span>
-      <span className="dm-racer r3"><Sprite id="r-rabbit" /></span>
+      <span className="dm-racer r1"><Sprite id="rk-turtle" /></span>
+      <span className="dm-racer r2 me"><Sprite id="rk-hero" /></span>
+      <span className="dm-racer r3"><Sprite id="rk-rabbit" /></span>
       <span className="dm-dash">💨</span>
     </>),
     tiles: row3(["21", "24", "18"]), taps: [0],
@@ -100,7 +100,7 @@ const DEMOS: Record<string, Demo> = {
   },
   castle: {
     title: ["🏯 Castle Defense", "🏯 お城をまもれ！"], scene: "dm-castle", prompt: "8 + 6",
-    decor: () => (<><span className="dm-ground" /><span className="dm-keep"><Sprite id="keep" /></span><span className="dm-mon"><Sprite id="m-blip" /><em>8 + 6</em></span><span className="dm-arrow">➶</span><span className="dm-poof">💥</span></>),
+    decor: () => (<><span className="dm-ground" /><span className="dm-keep"><Sprite id="castle-jp" /></span><span className="dm-mon"><Sprite id="m-oni" /><em>8 + 6</em></span><span className="dm-arrow">➶</span><span className="dm-poof">💥</span></>),
     tiles: row3(["14", "15", "12"]), taps: [0],
     caps: [WATCH, ["👆 Answer the front monster's sum", "👆 先頭のモンスターの計算に答える"], ["🏹 Right answer fires an arrow!", "🏹 正解で矢が飛ぶ！"]],
     turn: ["Answer each monster's sum before it reaches the castle.", "モンスターがお城に着く前に答えよう！"],
@@ -176,7 +176,7 @@ const DEMOS: Record<string, Demo> = {
     turn: ["Pop the balloon with the answer before it floats away.", "風船が飛んでいく前に、答えの風船をポップ！"],
   },
   match: {
-    title: ["🃏 Number Match", "🃏 ナンバーマッチ"], scene: "dm-table",
+    title: ["🃏 Number Match", "🃏 ナンバーマッチ"], scene: "dm-table dm-blue",
     tiles: grid2(["3 × 4", "10", "12", "5 + 5"]), taps: [0, 2, 3, 1],
     caps: [WATCH, ["👆 Tap a sum, then its answer", "👆 式 → その答えをタップ"], ["🃏 Pair them all!", "🃏 ぜんぶペアにしよう！"]],
     turn: ["Pair every sum with its answer.", "式と答えをペアにしよう。"],
