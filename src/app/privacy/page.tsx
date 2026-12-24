@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 /* The privacy policy the App Store and Google Play link to. Japanese first,
    English below. Kept plain and short on purpose: players of every age use
    the app, many of them children, and parents read this. Update the date when anything changes. */
 export const metadata: Metadata = {
   title: "プライバシーポリシー | Privacy Policy · VedAnk",
-  description: "VedAnk Sprint privacy policy",
+  description: "インド式数学ゲーム (VedAnk Sprint) privacy policy",
 };
 
-const UPDATED = "2026-11-26";
+const UPDATED = "2026-12-24";
 const CONTACT = "vedankac@gmail.com";
 
 export default function PrivacyPage() {
   return (
     <main className="legal">
-      <h1>プライバシーポリシー</h1>
+      {/* the installed app has no browser back button, so the page brings its own, always in view */}
+      <nav className="legal-bar">
+        <Link className="legal-back" href="/">← もどる · Back</Link>
+        <span><a href="#ja">日本語</a><a href="#en">English</a></span>
+      </nav>
+      <h1 id="ja">プライバシーポリシー</h1>
       <p className="legal-date">最終更新日: {UPDATED}</p>
-      <p>VedAnk Academy（以下「私たち」）は、インド式数学のゲームアプリ「VedAnk Sprint」（ウェブサイト game.vedankacademy.com と iOS・Android アプリ）で、利用者の情報を次のとおり取り扱います。</p>
+      <p>VedAnk Academy（以下「私たち」）は、インド式数学のゲームアプリ「インド式数学ゲーム」（英語名: VedAnk Sprint、ウェブサイト game.vedankacademy.com と iOS・Android アプリ）で、利用者の情報を次のとおり取り扱います。</p>
 
       <h2>1. 集める情報</h2>
       <ul>
@@ -51,7 +57,7 @@ export default function PrivacyPage() {
 
       <hr />
 
-      <h1>Privacy Policy</h1>
+      <h1 id="en">Privacy Policy</h1>
       <p className="legal-date">Last updated: {UPDATED}</p>
       <p>VedAnk Academy (&ldquo;we&rdquo;) runs VedAnk Sprint, a Vedic maths game (the website game.vedankacademy.com and the iOS and Android apps). This is how we handle your information.</p>
 
