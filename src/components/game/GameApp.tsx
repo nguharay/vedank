@@ -3415,7 +3415,7 @@ export function GameApp({
                 <button className="menu-row menu-row-danger" onClick={() => signOut({ redirectTo: "/login" })}>
                   <span>⏻ {t.menu.signOut}</span>
                 </button>
-                <a className="menu-row menu-row-quiet" href="/privacy">
+                <a className="menu-row menu-row-quiet" href={lang === "ja" ? "/privacy" : "/privacy#en"}>
                   <span>{lang === "ja" ? "プライバシーポリシー" : "Privacy policy"}</span>
                 </a>
                 {/* deleting the account: a second, explained step before anything happens */}
