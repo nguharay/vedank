@@ -88,3 +88,7 @@ Edit `src/db/schema.ts`, then push it to the database:
 ```bash
 npx dotenv -e .env.local -- npx drizzle-kit push
 ```
+
+## Copyright
+
+© 2026 VedAnk Academy. All rights reserved. This is not open source; see [LICENSE](LICENSE).

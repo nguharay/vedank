@@ -85,6 +85,9 @@ export default function PrivacyPage() {
 
       <h2>7. Contact</h2>
       <p>VedAnk Academy · <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+
+      <hr />
+      <p>© 2026 VedAnk Academy. All rights reserved. 無断転載・複製を禁じます。</p>
     </main>
   );
 }
