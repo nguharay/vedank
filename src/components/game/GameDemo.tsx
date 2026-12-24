@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Mascot } from "./Mascot";
+import { Sprite } from "./Art";
 import { Person } from "./Person";
 import { QUICK_GAMES } from "@/lib/game/minigames";
 
@@ -64,7 +64,7 @@ const QUICK_EXAMPLES: Record<string, { prompt: string; tiles: Tile[]; tap: numbe
 const DEMOS: Record<string, Demo> = {
   runner: {
     title: ["🏃 Math Runner", "🏃 計算ランナー"], scene: "dm-run", prompt: "4 + 5",
-    decor: () => (<><span className="dm-ground" /><span className="dm-hero"><Mascot animated={false} mood="excited" /></span><span className="dm-rock">🪨</span></>),
+    decor: () => (<><span className="dm-ground" /><span className="dm-hero"><Sprite id="hero-run" /></span><span className="dm-rock-in"><Sprite id="rock" /></span></>),
     tiles: row3(["8", "9", "12"]), taps: [1],
     caps: [WATCH, ["👆 Tap the answer before the rock arrives", "👆 岩が来る前に答えをタップ"], ["🦘 Right = jump! Wrong = trip", "🦘 正解でジャンプ！まちがえるところぶ"]],
     turn: ["Tap the answer to jump every obstacle.", "答えをタップして、じゃまものをジャンプ！"],
@@ -73,9 +73,9 @@ const DEMOS: Record<string, Demo> = {
     title: ["🏁 Math Race", "🏁 計算レース"], scene: "dm-race", prompt: "7 × 3",
     decor: () => (<>
       <span className="dm-lane l1" /><span className="dm-lane l2" /><span className="dm-lane l3" /><span className="dm-goal">GOAL</span>
-      <span className="dm-racer r1"><Person seed={11} mood="happy" size={40} /></span>
-      <span className="dm-racer r2 me"><Mascot animated={false} mood="excited" /></span>
-      <span className="dm-racer r3"><Person seed={4} mood="happy" size={40} /></span>
+      <span className="dm-racer r1"><Sprite id="r-turtle" /></span>
+      <span className="dm-racer r2 me"><Sprite id="hero" /></span>
+      <span className="dm-racer r3"><Sprite id="r-rabbit" /></span>
       <span className="dm-dash">💨</span>
     </>),
     tiles: row3(["21", "24", "18"]), taps: [0],
@@ -85,7 +85,7 @@ const DEMOS: Record<string, Demo> = {
   sushi: {
     title: ["🍣 Sushi Shop", "🍣 おすし屋さん"], scene: "dm-sushi", prompt: "¥110 + ¥150 = ?", promptAfter: 1,
     decor: (c) => (<>
-      <span className="dm-belt">🍣 🍤 🐟 🍣 🥒</span>
+      <span className="dm-belt">{["s-salmon", "s-ebi", "s-toro", "s-tamago", "s-kappa", "s-salmon", "s-ebi"].map((f, i) => <Sprite key={i} id={f} />)}</span>
       <span className="dm-plate p1">¥110</span><span className="dm-plate p2">¥150</span>
       {!c.hits && <span className="dm-bubble">{"🙋"}</span>}
       {c.win && <span className="dm-heart">😊 ♥</span>}
@@ -100,7 +100,7 @@ const DEMOS: Record<string, Demo> = {
   },
   castle: {
     title: ["🏯 Castle Defense", "🏯 お城をまもれ！"], scene: "dm-castle", prompt: "8 + 6",
-    decor: () => (<><span className="dm-ground" /><span className="dm-keep">🏯</span><span className="dm-mon">👾<em>8 + 6</em></span><span className="dm-arrow">➶</span><span className="dm-poof">💥</span></>),
+    decor: () => (<><span className="dm-ground" /><span className="dm-keep"><Sprite id="keep" /></span><span className="dm-mon"><Sprite id="m-blip" /><em>8 + 6</em></span><span className="dm-arrow">➶</span><span className="dm-poof">💥</span></>),
     tiles: row3(["14", "15", "12"]), taps: [0],
     caps: [WATCH, ["👆 Answer the front monster's sum", "👆 先頭のモンスターの計算に答える"], ["🏹 Right answer fires an arrow!", "🏹 正解で矢が飛ぶ！"]],
     turn: ["Answer each monster's sum before it reaches the castle.", "モンスターがお城に着く前に答えよう！"],
@@ -110,7 +110,7 @@ const DEMOS: Record<string, Demo> = {
     decor: (c) => (<>
       <span className="dm-counter" />
       <span className="dm-who-fixed"><Person seed={7} mood={c.win ? "happy" : "wait"} size={70} /></span>
-      <span className="dm-say">{"¥500 💴"}</span><span className="dm-price">¥320</span>
+      <span className="dm-say">{"¥500 💴"}</span><span className="dm-good"><Sprite id="k-karaage" /></span><span className="dm-price">¥320</span>
     </>),
     tiles: row3(["¥180", "¥280", "¥220"]), taps: [0],
     caps: [WATCH, ["👆 Work out the change and tap it", "👆 おつりを計算してタップ"], ["⚡ Quick and right keeps customers happy", "⚡ はやく正しく！お客さんがよろこぶ"]],
@@ -152,7 +152,7 @@ const DEMOS: Record<string, Demo> = {
   space: {
     title: ["🚀 Space Blaster", "🚀 スペースシューター"], scene: "dm-space", prompt: "4 × 3",
     decor: (c) => (<>
-      <span className={`dm-ship${c.hits > 0 ? " fire" : ""}`}>🚀</span>
+      <span className={`dm-ship${c.hits > 0 ? " fire" : ""}`}><Sprite id="rocket" /></span>
       {c.hits > 0 && <span className="dm-beam" />}
     </>),
     tiles: ["14", "12", "9"].map((label, i) => ({ x: 22 + i * 92, y: 62 + (i % 2) * 22, w: 66, h: 66, label, cls: `dm-rock r${i}` })),
@@ -162,7 +162,7 @@ const DEMOS: Record<string, Demo> = {
   },
   river: {
     title: ["🐸 River Hop", "🐸 かえるジャンプ"], scene: "dm-river", prompt: "7 + 5",
-    decor: (c) => <span className={`dm-frog${c.hits > 0 ? " hop" : ""}`}>🐸</span>,
+    decor: (c) => <span className={`dm-frog${c.hits > 0 ? " hop" : ""}`}><Sprite id="frog" /></span>,
     tiles: ["13", "12", "11"].map((label, i) => ({ x: 20 + i * 94, y: 112, w: 72, h: 52, label, cls: `dm-lily l${i}` })),
     taps: [1],
     caps: [WATCH, ["👆 Tap the lily pad with the answer", "👆 答えのハスの葉をタップ"], ["🌊 Don't drift off the edge!", "🌊 はしまで流されないでね"]],
