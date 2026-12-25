@@ -5067,7 +5067,9 @@ header .header-home + .header-title{ margin-left:-10px; }
   filter:drop-shadow(0 -1px 0 rgba(29,27,51,.18)); }
 #app[data-season="xmas"] .dock-play{ z-index:2; }
 .festive-banner.xmas-2026{ background:radial-gradient(circle at 12% 50%, rgba(255,240,180,.5), transparent 42%), linear-gradient(120deg,#0f6b3a 0%,#1f8a4c 40%,#c8202f 75%,#e8433f 100%); }
-.festive-banner.xmas-2026 .festive-sparks i{ color:#fff; }
+.festive-banner.ny-2027{ background:radial-gradient(circle at 12% 50%, rgba(255,226,140,.55), transparent 42%), linear-gradient(120deg,#a3162a 0%,#c8202f 45%,#d9582a 78%,#e39a2b 100%); }
+.festive-banner.ny-2027 .festive-body{ padding-right:22px; }
+.festive-banner.xmas-2026 .festive-sparks i, .festive-banner.ny-2027 .festive-sparks i{ color:#fff; }
 .festive-banner.xmas-2026 .festive-diya{ filter:drop-shadow(0 0 10px rgba(255,236,150,.9)); }
 .festive-music{ align-self:flex-start; margin-top:4px; padding:5px 12px; border-radius:999px; background:#fff; color:#0f6b3a; border:2px solid var(--frame); box-shadow:0 2px 0 var(--lip); font:900 12.5px/1.2 inherit; font-family:inherit; cursor:pointer; }
 .festive-music.daily{ color:#c8202f; }
@@ -5082,7 +5084,7 @@ header .header-home + .header-title{ margin-left:-10px; }
 .festive-note:active{ transform:translateY(3px); box-shadow:0 0 0 var(--lip); }
 @keyframes festive-note-bob{ from{ transform:rotate(-8deg); } to{ transform:rotate(8deg); } }
 .festive-banner.xmas-2026 .festive-body{ padding-right:40px; }
-.festive-body .nowrap{ white-space:nowrap; }
+.festive-body strong .nowrap{ white-space:nowrap; font:inherit; opacity:1; }
 .festive-banner.go{ cursor:pointer; transition:transform .08s ease, box-shadow .08s ease; }
 .festive-banner.go:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--lip); }
 .festive-banner.go:focus-visible{ outline:3px solid #ffd84a; outline-offset:2px; }

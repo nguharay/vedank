@@ -19,7 +19,7 @@ function steps(guest: boolean): Step[] {
     { sel: null, icon: "👋", title: ["Welcome!", "ようこそ！"],
       text: ["Let me show you around, it takes 30 seconds.", "かんたんな使い方を案内するね。30秒でおわるよ。"] },
     { sel: ".home-sec", icon: "📖", title: ["Learn", "まなぶ"],
-      text: ["Lessons teach one Vedic math trick at a time. You practise by battling monsters!", "インド式数学をひとつずつレッスンで覚えるよ。モンスターとのバトルで練習！"] },
+      text: ["Lessons teach one Vedic Math trick at a time. You practise by battling monsters!", "インド式数学をひとつずつレッスンで覚えるよ。モンスターとのバトルで練習！"] },
     { sel: ".continue-card", icon: "▶️", title: ["Start here", "まずはここから"],
       text: ["Tap this to start your next lesson battle.", "ここをタップすると、つぎのレッスンバトルがはじまるよ。"] },
     { sel: ".dock-play", icon: "🎮", title: ["Games", "ゲーム"],

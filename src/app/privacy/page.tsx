@@ -59,7 +59,7 @@ export default function PrivacyPage() {
 
       <h1 id="en">Privacy Policy</h1>
       <p className="legal-date">Last updated: {UPDATED}</p>
-      <p>VedAnk Academy (&ldquo;we&rdquo;) runs VedAnk Sprint, a Vedic math game (the website game.vedankacademy.com and the iOS and Android apps). This is how we handle your information.</p>
+      <p>VedAnk Academy (&ldquo;we&rdquo;) runs VedAnk Sprint, a Vedic Math game (the website game.vedankacademy.com and the iOS and Android apps). This is how we handle your information.</p>
 
       <h2>1. What we collect</h2>
       <ul>

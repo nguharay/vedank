@@ -1,5 +1,7 @@
 "use client";
 
+import { isXmasMusicDay } from "@/lib/season";
+
 /* 🎵 Christmas music for the season: the whole of "Jingle Bells"
    (traditional, 1857) on soft bells and a little bass, taking turns with
    three gentle versions of "We Wish You a Merry Christmas" (traditional): on
@@ -10,7 +12,7 @@
    for this visit; the app's own sound switch is always respected. It keeps
    playing in the games (a little softer, under their sounds), but not in
    Rhythm Tap, which has its own music, and it stops when the app goes to
-   the background. */
+   the background. It ends for good after 25 December (Japan time). */
 
 const NOTE: Record<string, number> = {
   C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
@@ -252,6 +254,8 @@ function play(c: AudioContext, out: AudioNode, e: Ev, t: number, tr: Track) {
 }
 function pump() {
   if (!ctx || !master) return;
+  /* still open when Christmas Day ends: fade out */
+  if (!isXmasMusicDay(Date.now())) { stopXmasMusic(); return; }
   const until = ctx.currentTime + 1.2;
   for (;;) {
     let tr = TRACKS[track];
@@ -291,7 +295,7 @@ function removeTap() { window.removeEventListener("pointerdown", onFirstTap); wi
 export function armXmasMusic() {
   if (typeof window === "undefined") return;
   armed = true;
-  if (!wanted() || timer) return;
+  if (!isXmasMusicDay(Date.now()) || !wanted() || timer) return;
   if (ctx && ctx.state === "running") { startXmasMusic(); return; }
   removeTap();
   window.addEventListener("pointerdown", onFirstTap, { once: true, passive: true });
@@ -306,6 +310,7 @@ export function setXmasQuiet(quiet: boolean) {
 export function disarmXmasMusic() { armed = false; if (typeof window !== "undefined") removeTap(); stopXmasMusic(); }
 
 export function startXmasMusic() {
+  if (!isXmasMusicDay(Date.now())) return;
   if (timer || typeof window === "undefined") return;
   const w = window as unknown as { webkitAudioContext?: typeof AudioContext };
   const Ctor = window.AudioContext || w.webkitAudioContext;

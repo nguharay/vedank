@@ -12,3 +12,16 @@ export function daysToXmas(now: number): number {
   const today = Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate());
   return Math.round((Date.UTC(jst.getUTCFullYear(), 11, 25) - today) / 86400_000);
 }
+
+/* the Christmas songs stop once Christmas Day is over (Japan time), a day
+   before the snow and the lights go */
+export function isXmasMusicDay(now: number): boolean {
+  return isXmasSeason(now) && daysToXmas(now) >= 0;
+}
+
+/* whole days until 1 January (Japan time): 1 on 31 December */
+export function daysToNewYear(now: number): number {
+  const jst = new Date(now + 9 * 3600_000);
+  const today = Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate());
+  return Math.round((Date.UTC(jst.getUTCFullYear() + 1, 0, 1) - today) / 86400_000);
+}

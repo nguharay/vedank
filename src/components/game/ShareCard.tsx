@@ -51,7 +51,7 @@ function blurbFor(focus: ShareFocus, s: ShareStats, t: UIDict, lang: LangCode): 
     case "lessons":
       return ja
         ? `インド式数学のレッスンを${s.lessons}こクリアしました！📘`
-        : `I've cleared ${s.lessons} Vedic math lessons on VedAnk Sprint! 📘`;
+        : `I've cleared ${s.lessons} Vedic Math lessons on VedAnk Sprint! 📘`;
     case "cards":
       return ja
         ? `偉人カードを${s.cards}まい集めました！🃏 ぜんぶで${s.cardsTotal}まい`
