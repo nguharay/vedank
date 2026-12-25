@@ -359,7 +359,7 @@ export function ClassroomBoard({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") void onCreate(); }}
-                placeholder="New class name, e.g. Year 5 Maths"
+                placeholder="New class name, e.g. Year 5 Math"
                 aria-label="New class name"
                 maxLength={60}
               />

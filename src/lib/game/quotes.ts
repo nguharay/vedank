@@ -181,7 +181,7 @@ export const QUOTES: Quote[] = [
   },
   {
     kind: "india",
-    text: "Maths was lived, not just written. It was passed down orally in Gurukuls with deep reasoning and mental agility.",
+    text: "Math was lived, not just written. It was passed down orally in Gurukuls with deep reasoning and mental agility.",
     textJa: "数学は書かれるだけでなく生きられた。グルクルで口伝され、深い理由づけと暗算力とともに受けつがれた。",
   },
   {
@@ -191,7 +191,7 @@ export const QUOTES: Quote[] = [
   },
   {
     kind: "india",
-    text: "Bharati Krishna Tirtha studied the Vedas deeply and reconstructed a hidden system of maths: 16 Sutras and 13 Sub-Sutras.",
+    text: "Bharati Krishna Tirtha studied the Vedas deeply and reconstructed a hidden system of math: 16 Sutras and 13 Sub-Sutras.",
     textJa: "バーラティ・クリシュナ・ティルタはヴェーダを深く学び、16のスートラと13のサブスートラからなる数学の体系を再構成した。",
   },
   {

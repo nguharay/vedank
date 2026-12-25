@@ -165,7 +165,7 @@ export async function listFriends(userId: string): Promise<Friend[]> {
     record.set(other, r);
   }
 
-  /* Levels come from each friend's own progress, the same maths the game uses. */
+  /* Levels come from each friend's own progress, the same math the game uses. */
   const withLevels = await Promise.all(
     rows.map(async (r) => {
       const lvl = levelInfo(await loadProgress(r.id)).level;

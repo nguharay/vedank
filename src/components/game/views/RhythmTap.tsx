@@ -25,7 +25,7 @@ type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void };
 
    Every STAGE_ROWS rows the stage goes up: the tempo rises, rows come closer
    together, and the sums step up a tier (the Castle Defense ladder, which is
-   all mental maths). */
+   all mental math). */
 const STAGE_ROWS = 12;
 const LIVES = 5;
 const PERFECT = 0.14, GOOD = 0.42;           /* seconds either side of the beat */

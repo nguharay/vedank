@@ -19,11 +19,11 @@ function steps(guest: boolean): Step[] {
     { sel: null, icon: "👋", title: ["Welcome!", "ようこそ！"],
       text: ["Let me show you around, it takes 30 seconds.", "かんたんな使い方を案内するね。30秒でおわるよ。"] },
     { sel: ".home-sec", icon: "📖", title: ["Learn", "まなぶ"],
-      text: ["Lessons teach one Vedic maths trick at a time. You practise by battling monsters!", "インド式数学をひとつずつレッスンで覚えるよ。モンスターとのバトルで練習！"] },
+      text: ["Lessons teach one Vedic math trick at a time. You practise by battling monsters!", "インド式数学をひとつずつレッスンで覚えるよ。モンスターとのバトルで練習！"] },
     { sel: ".continue-card", icon: "▶️", title: ["Start here", "まずはここから"],
       text: ["Tap this to start your next lesson battle.", "ここをタップすると、つぎのレッスンバトルがはじまるよ。"] },
     { sel: ".dock-play", icon: "🎮", title: ["Games", "ゲーム"],
-      text: ["All the maths games are here, 25+ of them. Finish a game for the first time to win a Great Minds card 🃏", "ゲームはここ！25こ以上あるよ。はじめてクリアすると偉人カードがもらえる🃏"] },
+      text: ["All the math games are here, 25+ of them. Finish a game for the first time to win a Great Minds card 🃏", "ゲームはここ！25こ以上あるよ。はじめてクリアすると偉人カードがもらえる🃏"] },
     { sel: ".stat-cards||.level-strip", icon: "🃏", title: ["Level up, win cards", "レベルアップでカード"],
       text: ["Every new level wins you a Great Minds card 🃏, and there's a new daily challenge each day.", "レベルが上がるたびに偉人カード🃏がもらえる。毎日のチャレンジもあるよ。"] },
   ];

@@ -2,7 +2,7 @@
   "name": "VedAnk Sprint",
   "short_name": "VedAnk Sprint",
   "lang": "en",
-  "description": "Vedic maths as a game: learn the tricks, race friends, beat the monsters.",
+  "description": "Vedic math as a game: learn the tricks, race friends, beat the monsters.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
