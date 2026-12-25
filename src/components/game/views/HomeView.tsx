@@ -169,7 +169,7 @@ export function HomeView({
 
   return (
     <section className="view active home-view">
-      {/* Home is the Vedic Maths lessons: the level, the next lesson, the map,
+      {/* Home is the Vedic Math lessons: the level, the next lesson, the map,
           then the extras (cards, streak, shop, friends, invite). The Daily
           Challenge, the games, the Dojo (Speed, Magic, Matchsticks) and the League are in the bottom bar. */}
       {/* a slim level strip in place of the old banner: tap it to share */}
@@ -313,7 +313,7 @@ export function HomeView({
       <ThreeStarList progress={progress} lang={lang} onOpenTopic={onOpenTopic} locked={(id, i) => !topicUnlocked(progress, id) || i >= guestTopicLimit} />
       <SectionHead icon="🗺️" title={lang === "ja" ? "インド式数学の学びのマップ" : "Learning map for Vedic Math"} sub={lang === "ja"
         ? "インド式数学の「ひらめき」を、モンスターとのバトルで身につけよう。トピックを順番にクリアして、先へ進もう。"
-        : "Learn the clever shortcuts of Vedic maths by battling monsters. Clear topics in order to move ahead."} />
+        : "Learn the clever shortcuts of Vedic math by battling monsters. Clear topics in order to move ahead."} />
 
       {/* drawn on the page itself: the view slides in with a transform, which
           would pin a fixed button to the view instead of the screen */}

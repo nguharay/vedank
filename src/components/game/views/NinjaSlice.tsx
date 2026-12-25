@@ -23,7 +23,9 @@ type Props = { lang: "en" | "ja"; sound: Sound; celebrate: () => void };
    while moving fast enough to count as a swipe rather than a rest. */
 const NINJA_KEY = "sutraSprint.ninjaBest";
 const DEMO_KEY = "sutraSprint.ninjaDemo";
-const DEMO_MS = 4200;
+const DEMO_MS = 8000;                     /* the CSS clock --demo in globals.css matches this */
+/* [the sum, its answer, two wrong fruits] */
+const DEMO_EX = [["5 − 2", "3", "7", "9"], ["4 × 3", "12", "10", "15"]];
 const FRUIT_HALF = 36;             /* fruit are 72px; positions are their centres */
 /* juice colour per fruit, for the splash */
 const JUICE: Record<string, string> = { "🍉": "#ff4d6d", "🍊": "#ff9a1f", "🍎": "#e63946", "🍐": "#b5d96b", "🍑": "#ffb08a", "🥝": "#8bc34a", "🍋": "#ffd60a", "🍇": "#9b5de5" };
@@ -55,7 +57,7 @@ const pickFruit = () => FRUITS[Math.floor(Math.random() * FRUITS.length)];
 export function NinjaSlice({ lang, sound, celebrate }: Props) {
   const ja = lang === "ja";
   const { speed, rate, at: speedAt, choose } = useSpeed("ninja");
-  const [phase, setPhase] = useState<"ready" | "demo" | "demoDone" | "play" | "over">("ready");
+  const [phase, setPhase] = useState<"ready" | "demo" | "demoNext" | "demoDone" | "play" | "over">("ready");
   const demoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [fruits, setFruits] = useState<Fruit[]>([]);
   const [wave, setWave] = useState<Wave | null>(null);
@@ -248,7 +250,7 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
     arenaRef.current?.releasePointerCapture?.(e.pointerId);
   }
 
-  /* The first few times, Begin plays a 4-second demo before the real run:
+  /* The first few times, Begin plays a slow demo, two examples, before the real run:
      fruit flies up, a finger swipes through the right one, a bomb is left
      alone. Skippable. After three demos it goes straight to the game. */
   function begin() {
@@ -259,10 +261,12 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
     playDemo();
   }
   /* when the demo ends, the player chooses to start (or watch it again) */
-  function playDemo() {
+  const [demoN, setDemoN] = useState(0);
+  function playDemo(n = 0) {
     if (demoTimer.current) clearTimeout(demoTimer.current);
+    setDemoN(n);
     setPhase("demo");
-    demoTimer.current = setTimeout(() => setPhase("demoDone"), DEMO_MS);
+    demoTimer.current = setTimeout(() => setPhase(n < DEMO_EX.length - 1 ? "demoNext" : "demoDone"), DEMO_MS);
   }
   function skipDemo() {
     if (demoTimer.current) clearTimeout(demoTimer.current);
@@ -335,21 +339,22 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
         {tierBanner && <div key={tierBanner} className="sushi-levelup"><b>{ja ? `レベル ${tierBanner}！` : `Level ${tierBanner}!`}</b><span>{ja ? "計算がむずかしくなる！" : "Harder sums!"}</span></div>}
         <span className="ninja-sensei" aria-hidden="true"><Sprite id="hero" /><em>{ja ? "きみ" : "YOU"}</em></span>
 
-        {phase === "demo" && (
-          <div className="ninja-demo" aria-live="polite">
-            <div className="ninja-q mono demo">5 − 2 = ?</div>
-            <div className="demo-fruit f1"><Sprite id={fruitArt("🍊")} className="ninja-emoji" /><span className="ninja-num mono">7</span></div>
-            <div className="demo-fruit f2"><Sprite id={fruitArt("🍉")} className="ninja-emoji demo-cut" /><span className="ninja-num mono demo-cut">3</span></div>
+        {(phase === "demo" || phase === "demoNext") && (
+          <div key={demoN} className="ninja-demo">
+            <div className="ninja-q mono demo">{DEMO_EX[demoN][0]} = {phase === "demoNext" ? DEMO_EX[demoN][1] : "?"}</div>
+            <div className="demo-fruit f1"><Sprite id={fruitArt("🍊")} className="ninja-emoji" /><span className="ninja-num mono">{DEMO_EX[demoN][2]}</span></div>
+            <div className="demo-fruit f2"><Sprite id={fruitArt("🍉")} className="ninja-emoji demo-cut" /><span className="ninja-num mono demo-cut">{DEMO_EX[demoN][1]}</span></div>
             <div className="demo-fruit f3"><Sprite id={fruitArt("💣")} className="ninja-emoji" /></div>
-            <div className="demo-fruit f4"><Sprite id={fruitArt("🍎")} className="ninja-emoji" /><span className="ninja-num mono">9</span></div>
+            <div className="demo-fruit f4"><Sprite id={fruitArt("🍎")} className="ninja-emoji" /><span className="ninja-num mono">{DEMO_EX[demoN][3]}</span></div>
             <span className="demo-trail" aria-hidden="true" />
             <span className="demo-finger" aria-hidden="true">👆</span>
             <span className="demo-pop">+10</span>
             <div className="demo-caption">
-              <span className="c1">{ja ? "👀 見ててね" : "👀 Watch"}</span>
-              <span className="c2">{ja ? "✋ 答えをスワイプ！" : "✋ Swipe the answer!"}</span>
-              <span className="c3">{ja ? "💣 ばくだんは さわらない" : "💣 Never touch a bomb"}</span>
+              {/* both stay on screen the whole time */}
+              <span>{ja ? "✋ 答えをスワイプ！" : "✋ Swipe the answer!"}</span>
+              <span>{ja ? "💣 ばくだんは さわらない" : "💣 Never touch a bomb"}</span>
             </div>
+            {phase === "demoNext" && <button className="btn btn-primary demo-next" onClick={() => playDemo(demoN + 1)}>{ja ? "つぎの れい ▶" : "Next example ▶"}</button>}
             <button className="demo-skip" onClick={skipDemo}>{ja ? "スキップ ▶" : "Skip ▶"}</button>
           </div>
         )}
@@ -358,7 +363,7 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
             <div className="rg-card-title">{ja ? "🥷 こんどは きみの番！" : "🥷 Your turn!"}</div>
             <p className="rg-card-sub">{ja ? "答えのフルーツだけをスワイプ。ばくだんはさわらないでね。" : "Swipe only the fruit with the answer. Keep away from bombs."}</p>
             <button className="btn btn-primary" onClick={start}>{ja ? "ゲームをはじめる ▶" : "Start the real game ▶"}</button>
-            <button className="btn btn-ghost" style={{ marginTop: 6 }} onClick={playDemo}>{ja ? "↺ もう一度見る" : "↺ Watch again"}</button>
+            <button className="btn btn-ghost" style={{ marginTop: 6 }} onClick={() => playDemo()}>{ja ? "↺ もう一度見る" : "↺ Watch again"}</button>
           </div>
         )}
         {phase === "ready" && (

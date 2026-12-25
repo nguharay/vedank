@@ -46,7 +46,7 @@ export function DailyView({
   const practise = (
     <p className="daily-practise">💡 {lang === "ja"
       ? "インド式数学のレッスンで練習すると、毎日のチャレンジでもっといい結果が出せるよ！"
-      : "Practise the Vedic Maths lessons and you will do even better in the Daily Challenge!"}</p>
+      : "Practise the Vedic Math lessons and you will do even better in the Daily Challenge!"}</p>
   );
   if (done || status?.played) {
     const correct = done?.correct ?? status?.correct ?? 0;
@@ -174,7 +174,7 @@ export function TricksView({
           <p className="trick-intro">
             {lang === "ja"
               ? "どれも本物の数学。タネも仕掛けもありません――だから絶対に失敗しません。"
-              : "Every one of these is real maths, not sleight of hand, which is why they never fail."}
+              : "Every one of these is real math, not sleight of hand, which is why they never fail."}
           </p>
         </div>
         <div className="trick-list">

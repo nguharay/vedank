@@ -4573,10 +4573,6 @@ export function GameApp({
                 <div className="match-stat"><span className="match-stat-k">{lang === "ja" ? "自己ベスト" : "Best"}</span><span className="match-stat-v mono">{quickBest}</span></div>
               </div>
               <p className="match-hint">{lang === "ja" ? g.hintJa : g.hintEn}</p>
-              {/* the demo plays by itself only the first few times; here it can be opened again */}
-              <button className="how-again" onClick={() => setGameDemo({ id: g.id, go: () => {}, replay: true })}>
-                <span aria-hidden="true">❔</span> {lang === "ja" ? "あそびかた" : "How to play"}
-              </button>
               {!quickOver && (
                 <>
                   <div className="quick-prompt mono">{quickRound.prompt}</div>
@@ -4593,10 +4589,14 @@ export function GameApp({
                     })}
                   </div>
                   {/* The trick, shown once you have answered — this is the part
-                      that makes it a Vedic maths game and not a quiz. */}
+                      that makes it a Vedic math game and not a quiz. */}
                   <div className={`quick-note${quickPick !== null ? " show" : ""}`} aria-live="polite">
                     {quickPick !== null ? (lang === "ja" ? quickRound.noteJa : quickRound.noteEn) : "\u00a0"}
                   </div>
+                  {/* the demo plays by itself only the first few times; here it can be opened again */}
+                  <button className="how-again" onClick={() => setGameDemo({ id: g.id, go: () => {}, replay: true })}>
+                    <span aria-hidden="true">❔</span> {lang === "ja" ? "あそびかた" : "How to play"}
+                  </button>
                 </>
               )}
               {quickOver && (

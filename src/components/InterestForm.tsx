@@ -49,7 +49,7 @@ export function ClassesHero({ lang }: { lang: "ja" | "en" }) {
       <div className="classes-hero-mascot"><Mascot mood="excited" /></div>
       <div className="classes-hero-text">
         <div className="classes-hero-kicker">{ja ? "オンライン ・ 対面（日本）" : "Online · In person in Japan"}</div>
-        <div className="classes-hero-title">{ja ? "Ray（礼）先生と一緒に、インド式数学！" : "Learn Vedic Maths with Ray (礼) Sensei!"}</div>
+        <div className="classes-hero-title">{ja ? "Ray（礼）先生と一緒に、インド式数学！" : "Learn Vedic Math with Ray (礼) Sensei!"}</div>
         <div className="classes-hero-tags">
           <span>🧒 {ja ? "子ども" : "Kids"}</span><span>🧑 {ja ? "大人" : "Adults"}</span><span>📚 {ja ? "先生・学校" : "Teachers"}</span>
         </div>

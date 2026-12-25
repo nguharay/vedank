@@ -263,10 +263,9 @@ header{ border-bottom:0; box-shadow:0 1px 0 var(--ink-line), 0 8px 20px -12px rg
 .dm-ans, .dm-card, .dm-key{ border:0; background:linear-gradient(180deg,#fff,#ece8f6); box-shadow:inset 0 2px 0 #fff, 0 4px 0 #b9b1d0, 0 9px 12px -4px rgba(30,20,60,.5); }
 .dm-ans.hit, .dm-card.hit, .dm-key.hit{ background:linear-gradient(180deg,#a4ef7a,#4fc63c); box-shadow:inset 0 2px 0 rgba(255,255,255,.6), 0 1px 0 #2f8c25, 0 0 18px rgba(90,220,70,.7); }
 .dm-mon em{ font-size:14px; line-height:1.1; font-weight:900; font-style:normal; top:-32px; }
-.dm-plus{ color:#fff; text-shadow:0 0 2px #1d6b10, 0 2px 0 #1d6b10, 0 3px 8px rgba(0,0,0,.5); }
 .dm-run{ background:url(/games/run-trees.webp) 0 96px / 330px 66px repeat-x, url(/games/run-sky.webp) center 0 / cover no-repeat; }
 .dm-run .dm-ground{ top:150px; height:110px; background:url(/games/run-ground.webp) 0 0 / 200px 52px repeat-x, #b9793f; }
-.dm-run .dm-hero{ width:74px; height:74px; top:84px; left:20px; } .dm-rock-in{ position:absolute; z-index:2; top:112px; left:300px; width:46px; height:46px; animation:dm-rock 2.1s linear both; }
+.dm-run .dm-hero{ width:74px; height:74px; top:84px; left:20px; } .dm-rock-in{ position:absolute; z-index:2; top:112px; left:300px; width:46px; height:46px; animation:dm-rock 4.4s linear both; }
 .dm-race{ background:linear-gradient(180deg,transparent 58px,#5a5e68 58px 186px,#e8443a 186px 192px,#4f9438 192px), url(/games/race.webp) center top / 100% auto no-repeat, #8cc4f5; }
 .dm-lane.l1{ display:none; } .dm-lane.l2{ top:101px; } .dm-lane.l3{ top:144px; } .dm-lane{ height:3px; background:repeating-linear-gradient(90deg,#fff 0 16px,transparent 16px 30px); opacity:.75; }
 .dm-racer{ width:62px; height:62px; margin-top:-8px; filter:drop-shadow(0 5px 3px rgba(0,0,0,.4)); } .dm-racer.r1{ top:52px; } .dm-racer.r2{ top:94px; } .dm-racer.r3{ top:137px; } .dm-goal{ top:58px; height:128px; border:0; }

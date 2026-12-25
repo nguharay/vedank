@@ -140,7 +140,7 @@ export function dailyGameKey(dateKey: string): string {
    Eight games share one shape: a prompt, two to four options, one right.
    Each is a generator here and a row on the shelf — the view is shared. The
    `note` is shown after answering: the one-line trick that makes the answer
-   quick, which is the point of a Vedic maths game. */
+   quick, which is the point of a Vedic math game. */
 export type QuickRound = { prompt: string; options: string[]; answer: number; noteJa: string; noteEn: string };
 export type QuickGame = {
   id: string; icon: string; tint: string;
@@ -173,7 +173,7 @@ export const QUICK_GAMES: QuickGame[] = [
     id: "digitsum", icon: "9️⃣", tint: "var(--sun1)",
     name: "Digit Sum", nameJa: "数字の合計",
     blurb: "Fold the digits down to one.", blurbJa: "各位の数字をたして、一けたにしよう。",
-    hintJa: "2つずつたして、2けたになったらすぐ1けたに。9は0としてとばす", hintEn: "Add two at a time; fold 2 digits to 1 at once. Skip 9s (9 = 0)",
+    hintJa: "2つずつたして、2けたになったらすぐ1けたに。たして9になったら0とみなす（数の中の9も0）", hintEn: "Add two at a time and fold 2 digits to 1. If a sum comes to 9, treat it as 0 (any 9 in the number too)",
     next: (streak) => {
       /* longer numbers as the streak grows: 3–4 digits, 4–5 from streak 6,
          then 6 from 20, 7 from 35, 8 from 50 and 9 from 65 on */
@@ -461,7 +461,7 @@ export type SushiBill = {
 function yen(n: number) { return `¥${n.toLocaleString("en-US")}`; }
 
 /* The shop levels up every SUSHI_PER_LEVEL customers served. Each level adds
-   one new kind of bill — never a jump to paper maths:
+   one new kind of bill — never a jump to paper math:
      Lv1  one colour: 2–4 × ¥110 or ¥200                   (×11, ×2)
      Lv2  up to 9 × ¥110, or ¥99 plates                     (×11, below base 100)
      Lv3  two colours; change from ¥1,000                   (all from 9, last from 10)
@@ -752,7 +752,7 @@ export function peelDepth(n: number, blanks: number[]): number {
    the sum and leave the bombs alone. A wave is one sum with a few fruit
    tossed in a spread: 1–2 carry the answer, the rest are near misses, and
    from the second wave on, a bomb. Sums come from the Castle ladder (all
-   mental maths), one tier harder every NINJA_WAVES_PER_TIER waves. */
+   mental math), one tier harder every NINJA_WAVES_PER_TIER waves. */
 export const NINJA_WAVES_PER_TIER = 5;
 export type NinjaWave = { prompt: string; answer: number; items: { value: number | null; bomb: boolean }[] };
 const FRUIT_DECOYS = (ans: number) => [ans + 1, ans - 1, ans + 10, ans - 10, ans + 2, ans - 2, ans + 100, Number(String(Math.abs(ans)).split("").reverse().join(""))];

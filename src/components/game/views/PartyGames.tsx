@@ -7,6 +7,7 @@ import { SITE_URL } from "@/lib/site";
 import { fmt, haptic } from "../util";
 import { Person } from "../Person";
 import { Mascot } from "../Mascot";
+import { GameDemo, demoDue, hasDemo, markDemoSeen } from "../GameDemo";
 import type { useSound } from "../useSound";
 import { Answers } from "./RunGames";
 import { PlanetArt, planetFor } from "./SpaceBlaster";
@@ -204,6 +205,13 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
   /* alone or with friends, the game opens on its three modes first */
   const [pickFor, setPickFor] = useState<PartyGame | null>(null);
   const [pickRoom, setPickRoom] = useState(false);        /* the mode is for a room with friends */
+  /* how to play: by itself the first few times alone, or from its button */
+  const [how, setHow] = useState<{ g: PartyGame; go?: () => void } | null>(null);
+  function openSolo(g: PartyGame, lv: SoloLevel) {
+    if (!demoDue(g)) { playSolo(g, lv); return; }
+    markDemoSeen(g);
+    setHow({ g, go: () => playSolo(g, lv) });
+  }
   function playSolo(g: PartyGame, chosen?: SoloLevel) {
     setPickFor(null);
     soloRound.current = Math.max(soloRound.current, round.current) + 1;
@@ -356,6 +364,8 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
   const coachRound = room?.round ?? -1;
   useEffect(() => {
     if (!coachGame || (status !== "countdown" && status !== "playing")) return;
+    /* a game with its own How to play needs no bubble over its board */
+    if (solo && hasDemo(coachGame)) return;
     if (coached.current === coachRound) return;
     coached.current = coachRound;
     let seen = COACH_TIMES;
@@ -364,7 +374,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
     try { localStorage.setItem(coachKey(coachGame), String(seen + 1)); } catch {}
     const t0 = setTimeout(() => setCoach(coachGame), 0);
     return () => clearTimeout(t0);
-  }, [coachGame, coachRound, status]);
+  }, [coachGame, coachRound, status, solo]);
   useEffect(() => {
     if (!coach) return;
     if (status !== "countdown" && status !== "playing") { const t0 = setTimeout(() => setCoach(null), 0); return () => clearTimeout(t0); }
@@ -570,16 +580,19 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
               <div className="party-mode-list">
                 {SOLO_MODES[pickFor].map(([mi, en, mja], lv) => (
                   <button key={lv} className={`party-mode-opt${modeOf(pickFor) === lv ? " last" : ""}`}
-                    onClick={() => { pickMode(pickFor, lv as SoloLevel); if (pickRoom) void create(pickFor, lv as SoloLevel); else playSolo(pickFor, lv as SoloLevel); }} disabled={busy}>
+                    onClick={() => { pickMode(pickFor, lv as SoloLevel); if (pickRoom) void create(pickFor, lv as SoloLevel); else openSolo(pickFor, lv as SoloLevel); }} disabled={busy}>
                     <i aria-hidden="true">{mi}</i><span>{ja ? mja : en}</span>
                     <small>{(ja ? ["やさしい", "ふつう", "むずかしい"] : ["Easy", "Normal", "Hard"])[lv]}</small>
                   </button>
                 ))}
               </div>
+              {hasDemo(pickFor) && <button className="btn btn-ghost party-how" onClick={() => setHow({ g: pickFor })}>❔ {ja ? "あそびかた" : "How to play"}</button>}
             </div>
           </div>,
           document.body
         );
+  const howSheet = how && createPortal(
+    <GameDemo id={how.g} lang={lang} onClose={() => setHow(null)} onStart={() => { setHow(null); how.go?.(); }} />, document.body);
 
   /* ---- no room yet: pick a game, make a room, or type a code ---- */
   if (!room) {
@@ -607,6 +620,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
           {note && <p className="race-note">{note}</p>}
         </div>
         {modeSheet}
+        {howSheet}
       </div>
     );
   }
