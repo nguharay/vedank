@@ -46,6 +46,9 @@ const ctx: Record<string, unknown> = {
   },
   Response: { error: () => ({ isError: true }) },
   URL,
+  MessageChannel,
+  setTimeout,
+  clearTimeout,
   Promise,
   console,
 };
@@ -100,9 +103,38 @@ async function handle(url: string, method = "GET", mode = "no-cors") {
   const fallback = (await handle("https://app.test/whatever", "GET", "navigate")) as { cached?: string };
   check("offline falls back to the plain HTML fallback", fallback?.cached === "/offline.html");
 
+  /* A tapped notification: an open game is asked to go to the page itself, a
+     page that does not answer is loaded there, and with nothing open a new
+     window opens at the page. */
+  const sw = ctx.self as { clients: Record<string, unknown> };
+  const tap = async (url: string, wins: unknown[]) => {
+    let opened = "";
+    sw.clients.matchAll = async () => wins;
+    sw.clients.openWindow = async (u: string) => void (opened = u);
+    let done: unknown;
+    (handlers.notificationclick as unknown as (e: unknown) => void)({ notification: { close() {}, title: "t", data: { url } }, waitUntil: (p: unknown) => void (done = p) });
+    await done;
+    return opened;
+  };
+  const win = (answers: boolean) => {
+    const w = { url: "https://app.test/", asked: "", went: "", focused: false,
+      focus: async () => void (w.focused = true),
+      navigate: async (u: string) => void (w.went = u),
+      postMessage: (m: { url: string }, ports: MessagePort[]) => { w.asked = m.url; if (answers) ports[0].postMessage("ok"); ports[0].close(); } };
+    return w;
+  };
+  networkUp = true;
+  check("a tap with nothing open opens the page", (await tap("/?go=vault", [])) === "/?go=vault");
+  const live1 = win(true); await tap("/?go=daily", [live1]);
+  check("an open game goes there without a reload", live1.asked === "/?go=daily" && live1.went === "" && live1.focused);
+  const old = win(false); await tap("/?go=daily", [old]);
+  check("a page that does not answer is loaded there", old.went === "/?go=daily" && old.focused);
+  const race = win(true); await tap("/r/abc", [race]);
+  check("other links load as before", race.asked === "" && race.went === "/r/abc");
+
   if (fails.length) {
     console.error("service worker policy FAILED:\n  " + fails.join("\n  "));
     process.exit(1);
   }
-  console.log("service worker policy holds (9 checks)");
+  console.log("service worker policy holds (13 checks)");
 })();

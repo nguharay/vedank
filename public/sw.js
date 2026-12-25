@@ -112,6 +112,16 @@ self.addEventListener("push", (e) => {
   );
 });
 
+function askPage(w, target) {
+  if (!target.startsWith("/?go=")) return Promise.resolve(false);
+  return new Promise((done) => {
+    const ch = new MessageChannel();
+    const late = setTimeout(() => done(false), 1200);
+    ch.port1.onmessage = () => { clearTimeout(late); done(true); };
+    w.postMessage({ type: "vedank:go", url: target }, [ch.port2]);
+  });
+}
+
 /* Focus a tab that is already open on the app rather than piling up new
    ones; only open a window when there is nothing to focus. */
 self.addEventListener("notificationclick", (e) => {
@@ -127,13 +137,12 @@ self.addEventListener("notificationclick", (e) => {
   /* open the app straight away (browsers only allow it right after the tap);
      the log runs alongside */
   const opened = self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
-      for (const w of wins) {
-        if (new URL(w.url).origin === self.location.origin && "focus" in w) {
-          w.navigate(target).catch(() => {});
-          return w.focus();
-        }
-      }
-      return self.clients.openWindow(target);
+      const w = wins.find((x) => new URL(x.url).origin === self.location.origin && "focus" in x);
+      if (!w) return self.clients.openWindow(target);
+      const focused = Promise.resolve(w.focus()).catch(() => {});
+      /* the game goes to the page itself, with no reload; a page that does
+         not answer (the admin, an older build) is loaded at the address */
+      return askPage(w, target).then((ok) => ok || w.navigate(target).catch(() => self.clients.openWindow(target)).catch(() => {})).then(() => focused);
     });
   e.waitUntil(Promise.all([opened, logged]));
 });

@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, inArray, sql as raw } from "drizzle-orm";
 import { getDb } from "@/db";
 import { reminders, reminderRuns, users, pushSubscriptions, guestPush } from "@/db/schema";
+import { isOwnPath } from "./destinations";
 import { sendTo, sendToGuest, pruneStaleGuests } from "./push";
 
 /* ---------- daily reminder notifications ----------
@@ -48,7 +49,7 @@ export async function saveReminder(input: ReminderInput, by: string): Promise<Re
     audience: AUDIENCES.includes(input.audience) ? input.audience : "all",
     titleJa: clip(input.titleJa, 60), bodyJa: clip(input.bodyJa, 160),
     titleEn: clip(input.titleEn, 60), bodyEn: clip(input.bodyEn, 160),
-    url: clip(input.url, 120).startsWith("/") ? clip(input.url, 120) : "/",
+    url: isOwnPath(clip(input.url, 120)) ? clip(input.url, 120) : "/",
     enabled: !!input.enabled, sort: Math.max(0, Math.floor(Number(input.sort) || 0)),
     updatedBy: by, updatedAt: new Date(),
   };

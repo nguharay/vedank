@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { Reminder, ReminderInput } from "@/lib/game/reminders";
+import { DESTINATIONS, DEST_GROUPS, goId, goUrl } from "@/lib/game/destinations";
 
 /* Send times in Japan and India time (the team is in both), not UTC. Fixed
    zones, so the server and the browser print the same string. */
@@ -26,7 +27,24 @@ const AUD_LABEL: Record<string, string> = {
   not_played_today: "Hasn't played today",
   streak_risk: "Has a streak and hasn't played today",
 };
-const BLANK: ReminderInput = { slot: "evening", audience: "not_played_today", titleJa: "", bodyJa: "", titleEn: "", bodyEn: "", url: "/", enabled: true, sort: 0 };
+const BLANK: ReminderInput = { slot: "evening", audience: "not_played_today", titleJa: "", bodyJa: "", titleEn: "", bodyEn: "", url: goUrl("daily"), enabled: true, sort: 0 };
+
+/* which page a tap opens, by name; an address typed in before this list
+   existed stays as it is until another page is picked */
+function PagePick({ url, onPick, disabled, label }: { url: string; onPick: (url: string) => void; disabled?: boolean; label: string }) {
+  const known = !!goId(url) || url === "/";
+  return (
+    <select className="rem-page" aria-label={label} value={url} disabled={disabled} onChange={(e) => onPick(e.target.value)}>
+      <option value="/">▶ Just open the game</option>
+      {!known && <option value={url}>🔗 {url}</option>}
+      {DEST_GROUPS.map((g) => (
+        <optgroup key={g} label={g}>
+          {DESTINATIONS.filter((d) => d.group === g).map((d) => <option key={d.id} value={goUrl(d.id)}>{d.label}</option>)}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
 
 export function RemindersAdmin({ rows: initial, runs, reach, adminEmail, pushOn }: {
   rows: Reminder[]; runs: Run[]; reach: { players: number; guests: number }; adminEmail: string; pushOn: boolean;
@@ -56,6 +74,14 @@ export function RemindersAdmin({ rows: initial, runs, reach, adminEmail, pushOn 
   async function toggle(r: Reminder) {
     const res = await saveReminderAction({ ...r, enabled: !r.enabled });
     if (res.ok) setRows((rs) => rs.map((x) => (x.id === r.id ? res.row : x)));
+  }
+  async function setPage(r: Reminder, url: string) {
+    setBusy(true); setNote(null);
+    const res = await saveReminderAction({ ...r, url });
+    setBusy(false);
+    if (!res.ok) { setNote(res.error); return; }
+    setRows((rs) => rs.map((x) => (x.id === r.id ? res.row : x)));
+    setNote(`Saved: "${r.titleEn}" now opens ${DESTINATIONS.find((d) => goUrl(d.id) === url)?.label ?? "the game"}.`);
   }
   async function test(id: number) {
     setBusy(true); setNote(null);
@@ -92,6 +118,7 @@ export function RemindersAdmin({ rows: initial, runs, reach, adminEmail, pushOn 
         <p className="rem-help">
           <b>One notification goes out a day, at 19:00 JST</b>, from the <b>evening</b> list. Each day the next message in that list is sent,
           cycling through it in order, so write several and they rotate. The morning list is paused, its messages are kept but not sent. Players receive the version in their language.
+          Under each message, choose the page it opens when a player taps it.
           Keep titles under ~30 characters and bodies under ~80 so they fit on a lock screen.
         </p>
         {note && <div className="rem-note">{note}</div>}
@@ -107,7 +134,8 @@ export function RemindersAdmin({ rows: initial, runs, reach, adminEmail, pushOn 
                     <div className="rem-title">{r.titleJa} <span className="rem-en">/ {r.titleEn}</span></div>
                     <div className="rem-body">{r.bodyJa}</div>
                     <div className="rem-body rem-en">{r.bodyEn}</div>
-                    <div className="rem-meta">👥 {AUD_LABEL[r.audience]} · 🔗 {r.url} · #{r.sort}{r.updatedBy ? ` · ${r.updatedBy}` : ""}</div>
+                    <div className="rem-meta">👥 {AUD_LABEL[r.audience]} · #{r.sort}{r.updatedBy ? ` · ${r.updatedBy}` : ""}</div>
+                    <label className="rem-opens">👆 A tap opens <PagePick url={r.url} onPick={(u) => setPage(r, u)} disabled={busy} label={`Page "${r.titleEn}" opens`} /></label>
                   </div>
                   <div className="rem-actions">
                     <label className="rem-toggle"><input type="checkbox" checked={r.enabled} onChange={() => toggle(r)} /> on</label>
@@ -157,7 +185,7 @@ export function RemindersAdmin({ rows: initial, runs, reach, adminEmail, pushOn 
               <label>Title 🇬🇧<input value={editing.titleEn} maxLength={60} onChange={(e) => setEditing({ ...editing, titleEn: e.target.value })} placeholder="🐉 Good morning!" /></label>
               <label className="wide">Body 🇯🇵<textarea value={editing.bodyJa} maxLength={160} rows={2} onChange={(e) => setEditing({ ...editing, bodyJa: e.target.value })} /></label>
               <label className="wide">Body 🇬🇧<textarea value={editing.bodyEn} maxLength={160} rows={2} onChange={(e) => setEditing({ ...editing, bodyEn: e.target.value })} /></label>
-              <label>Opens page<input value={editing.url} onChange={(e) => setEditing({ ...editing, url: e.target.value })} placeholder="/" /></label>
+              <label>A tap opens<PagePick url={editing.url} onPick={(url) => setEditing({ ...editing, url })} label="Page a tap opens" /></label>
               <label>Order<input type="number" min={0} value={editing.sort} onChange={(e) => setEditing({ ...editing, sort: Number(e.target.value) })} /></label>
             </div>
             <div className="rem-preview">

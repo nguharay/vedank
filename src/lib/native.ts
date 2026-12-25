@@ -27,6 +27,16 @@ export function nativeHaptic(pattern: number | number[]): boolean {
    step); on Home it leaves the app instead of cycling old steps. */
 let atHome = true;
 export function setNativeAtHome(v: boolean) { atHome = v; }
+let tapWired = false;
+/* a tap on the app's own daily reminder opens the Daily Challenge */
+function wireReminderTap() {
+  const ln = plugin("LocalNotifications");
+  if (!ln?.addListener || tapWired) return;
+  tapWired = true;
+  ln.addListener("localNotificationActionPerformed", () => {
+    setTimeout(() => window.dispatchEvent(new CustomEvent("vedank:go", { detail: "/?go=daily" })), 350);
+  });
+}
 let backWired = false;
 function wireBack() {
   const app = plugin("App");
@@ -70,5 +80,6 @@ export function initNativeApp(ja: boolean) {
   if (!isNativeApp()) return;
   document.documentElement.classList.add("native-app");
   wireBack();
+  wireReminderTap();
   void scheduleReminder(ja);
 }
