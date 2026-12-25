@@ -307,3 +307,65 @@ header{ border-bottom:0; box-shadow:0 1px 0 var(--ink-line), 0 8px 20px -12px rg
 .pop-balloon{ padding-bottom:22px; } .pop-num{ position:absolute; left:50%; top:clamp(4px, 1.6vw, 9px); translate:-50% 0; background:none; box-shadow:none; color:#fff; padding:1px 7px; font-size:clamp(17px, 5.6vw, 24px); text-shadow:0 2px 3px rgba(0,0,0,.6), 0 0 3px rgba(0,0,0,.45); }
 @media (prefers-reduced-motion: reduce){ .rhythm-note-art, .race-kart{ animation:none; } }
 .konbini-items:has(> :nth-child(5)){ gap:0; } .konbini-items:has(> :nth-child(5)) .konbini-item > span{ width:38px; height:38px; }
+
+/* ---------- 🎄 Christmas ambience (XmasScene.tsx), 1 to 26 Dec ---------- */
+/* a pale winter morning, or northern lights at night, with soft warm lamps */
+#app[data-season="xmas"]{ background:
+  radial-gradient(60px 60px at 4% 38%, rgba(255,196,92,.30), transparent 70%),
+  radial-gradient(80px 80px at 98% 56%, rgba(255,110,96,.22), transparent 70%),
+  radial-gradient(70px 70px at 2% 78%, rgba(84,190,120,.24), transparent 70%),
+  linear-gradient(180deg,#d6eaff 0%,#eaf4ff 34%,#fff6ea 100%); }
+:root[data-theme="dark"] #app[data-season="xmas"]{ background:
+  radial-gradient(70px 70px at 4% 38%, rgba(255,186,82,.26), transparent 70%),
+  radial-gradient(90px 90px at 98% 56%, rgba(255,92,92,.22), transparent 70%),
+  radial-gradient(80px 80px at 2% 78%, rgba(72,200,130,.22), transparent 70%),
+  radial-gradient(90% 26% at 22% 16%, rgba(52,211,153,.30), transparent 72%),
+  radial-gradient(80% 22% at 86% 26%, rgba(139,92,246,.32), transparent 72%),
+  linear-gradient(180deg,#0b1436 0%,#121a3f 50%,#0d1230 100%); }
+
+/* ornaments on the string of lights */
+#app[data-menus] main{ padding-top:38px; }
+.xmas-hang{ position:absolute; left:0; right:0; top:calc(100% + 5px); height:0; pointer-events:none; }
+.xmas-hang span{ position:absolute; top:0; margin-left:-9px; width:18px; padding-top:var(--l); transform-origin:50% 0; animation:xh-swing 2.8s ease-in-out infinite alternate; }
+.xmas-hang span::before{ content:""; position:absolute; left:50%; top:0; height:var(--l); width:1.5px; margin-left:-.75px; background:#c9973a; }
+.xmas-hang i{ display:block; width:18px; height:18px; font:16px/18px system-ui; font-style:normal; text-align:center; }
+.xmas-hang .ball{ position:relative; border-radius:50%; background:radial-gradient(circle at 32% 28%, #fff 0 8%, var(--a) 30%, var(--b) 88%); box-shadow:0 3px 5px rgba(20,20,60,.35); }
+.xmas-hang .ball::before{ content:""; position:absolute; left:6px; top:-3px; width:6px; height:4px; border-radius:2px; background:#e8b23a; }
+.xmas-hang .r{ --a:#ff6b63; --b:#b3121f; } .xmas-hang .g{ --a:#4ed08a; --b:#0d6b3a; } .xmas-hang .y{ --a:#ffd968; --b:#c98612; } .xmas-hang .b{ --a:#74b9ff; --b:#1f5fc0; }
+@keyframes xh-swing{ from{ transform:rotate(-7deg); } to{ transform:rotate(7deg); } }
+
+/* the banner: a snowy village at night */
+.festive-banner.xmas-2026{ display:block; min-height:226px; padding:14px 16px 144px; background:linear-gradient(180deg,#101b4d 0%,#2a3a86 46%,#7a5aa8 74%,#f0a07a 100%); border:0; box-shadow:0 0 0 3px #f4d58a, 0 10px 24px -8px rgba(20,20,70,.55); }
+.festive-banner.xmas-2026 .festive-body{ position:relative; z-index:2; padding-right:52px; }
+.festive-banner.xmas-2026 .festive-body strong{ font-size:21px; text-shadow:0 2px 6px rgba(8,12,50,.7); }
+.festive-banner.xmas-2026 .festive-body > span{ font-size:14px; opacity:1; text-shadow:0 1px 4px rgba(8,12,50,.8); }
+.festive-banner.xmas-2026 .festive-note{ z-index:3; }
+.festive-banner.xmas-2026 .festive-go{ z-index:3; color:#1d2c66; text-shadow:none; bottom:2px; }
+.xs{ position:absolute; inset:0; overflow:hidden; border-radius:inherit; }
+.xs svg{ position:absolute; left:0; right:0; bottom:0; width:100%; height:112px; }
+.xs-moon{ position:absolute; right:70px; bottom:96px; width:42px; height:42px; border-radius:50%; background:radial-gradient(circle at 38% 34%, #fffdf0 0 30%, #ffeeb8 75%); box-shadow:0 0 26px 10px rgba(255,236,170,.4); }
+.xs-santa{ position:absolute; bottom:106px; right:-150px; display:flex; font-size:20px; line-height:1; animation:xs-fly 14s linear infinite; filter:drop-shadow(0 0 5px rgba(255,220,130,.8)); }
+.xs-santa i{ font-style:normal; margin-right:1px; } .xs-santa .sl{ font-size:24px; } .xs-santa .st{ margin-left:-20px; margin-top:-9px; font-size:16px; }
+@keyframes xs-fly{ 0%{ transform:translate(0,8px) rotate(4deg); } 25%{ transform:translate(-190px,-4px) rotate(0); } 50%{ transform:translate(-400px,5px) rotate(-3deg); } 62%,100%{ transform:translate(-680px,-4px) rotate(3deg); } }
+.xs-window{ animation:xs-glow 2.6s ease-in-out infinite alternate; }
+.xs-bulbs{ animation:xs-blink 1.2s steps(2) infinite; } .xs-bulbs.b{ animation-delay:-.6s; }
+.xs-smoke{ animation:xs-smoke 4s ease-out infinite; transform-box:fill-box; transform-origin:center; opacity:0; } .xs-smoke.b{ animation-delay:-2s; }
+@keyframes xs-glow{ from{ opacity:.78; } to{ opacity:1; } }
+@keyframes xs-blink{ 0%{ opacity:1; } 50%{ opacity:.3; } }
+@keyframes xs-smoke{ 0%{ transform:translate(0,0) scale(.6); opacity:.65; } 100%{ transform:translate(7px,-20px) scale(1.7); opacity:0; } }
+.xs-snow{ position:absolute; left:0; right:0; top:-120px; bottom:0; background:
+  radial-gradient(circle, #fff 0 1.6px, transparent 2px) 0 0 / 60px 60px,
+  radial-gradient(circle, rgba(255,255,255,.85) 0 1.1px, transparent 1.5px) 22px 34px / 40px 60px; animation:xs-snow 7s linear infinite; }
+.xs-snow.b{ opacity:.6; background-size:90px 120px, 72px 60px; animation-duration:12s; }
+@keyframes xs-snow{ to{ transform:translate3d(0,120px,0); } }
+
+/* snow settled on the game cards */
+#app[data-season="xmas"] .games-view > .ttt-card::before, #app[data-season="xmas"] .games-view .games-grid > .game-card::before{ content:""; display:block; position:absolute; z-index:2; left:0; right:0; top:0; bottom:auto; width:100%; height:15px; pointer-events:none; opacity:1;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 15'%3E%3Cpath d='M0 0H88V7C82 7 80 11 75 11S68 7 62 7 54 14 47 14 39 7 33 7 25 11 20 11 10 7 0 7Z' fill='%23fff'/%3E%3Cpath d='M0 7C10 7 14 11 20 11S27 7 33 7 40 14 47 14 56 7 62 7 70 11 75 11 82 7 88 7' fill='none' stroke='%23bcd3ee' stroke-width='1.3'/%3E%3C/svg%3E") 0 0 / 88px 15px repeat-x; }
+
+#app[data-season="xmas"] .games-view > .party-feature .ttt-card-body, #app[data-season="xmas"] .games-view > .crossmath-feature .ttt-card-body{ padding-top:24px; }
+
+/* the PLAY button is a bauble */
+#app[data-season="xmas"] .dock-play::before{ content:""; position:absolute; z-index:3; left:50%; top:-9px; width:20px; height:12px; margin-left:-10px; border-radius:5px 5px 2px 2px; background:linear-gradient(90deg,#b77a14,#ffe08a 45%,#c98612); box-shadow:0 1px 2px rgba(0,0,0,.35); pointer-events:none; }
+#app[data-season="xmas"] .dock-play::after{ content:""; position:absolute; z-index:2; left:50%; top:-18px; width:12px; height:12px; margin-left:-6px; border-radius:50%; border:2.5px solid #e0a52e; pointer-events:none; }
+@media (prefers-reduced-motion: reduce){ .xmas-hang span, .xs *, .xs-snow{ animation:none !important; } .xs-santa{ right:40px; } .xs-smoke{ display:none; } }
