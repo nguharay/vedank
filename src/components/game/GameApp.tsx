@@ -4297,7 +4297,7 @@ export function GameApp({
       ))}
 
       <main>
-        {view === "home" && <FestiveBanner lang={lang} onDaily={openDailyTab} dailyDone={!!dailyStatus?.played} />}
+        {view === "home" && <FestiveBanner lang={lang} onDaily={openDailyTab} onGames={openGames} dailyDone={!!dailyStatus?.played} />}
         {/* One swipeable strip: sign up (guests), install the app (when it can
             be), and the quote card. Signed in and installed, it is the quote
             alone. */}
@@ -4589,7 +4589,7 @@ export function GameApp({
                     })}
                   </div>
                   {/* The trick, shown once you have answered — this is the part
-                      that makes it a Vedic math game and not a quiz. */}
+                      that makes it a Vedic Math game and not a quiz. */}
                   <div className={`quick-note${quickPick !== null ? " show" : ""}`} aria-live="polite">
                     {quickPick !== null ? (lang === "ja" ? quickRound.noteJa : quickRound.noteEn) : "\u00a0"}
                   </div>

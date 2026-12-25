@@ -9,9 +9,9 @@ type Q = { f?: string; v?: string; n?: string; s?: string; l?: string };
 
 const TITLES: Record<string, (v: string) => string> = {
   level: (v) => `Level ${v} in VedAnk Sprint`,
-  lessons: (v) => `${v} Vedic math lessons cleared`,
+  lessons: (v) => `${v} Vedic Math lessons cleared`,
   cards: (v) => `${v} Great Minds cards collected`,
-  gems: (v) => `${v} gems earned doing Vedic math`,
+  gems: (v) => `${v} gems earned doing Vedic Math`,
   streak: (v) => `${v}-day streak on VedAnk Sprint`,
   hearts: (v) => `Still on ${v} hearts`,
   blitz: (v) => `${v} in Speed Quiz`,
@@ -46,17 +46,17 @@ export async function generateMetadata({
 
   return {
     title: `${headline} · VedAnk Sprint`,
-    description: "Vedic math as a game, 25 sutras, a matchstick dojo and a daily challenge.",
+    description: "Vedic Math as a game, 25 sutras, a matchstick dojo and a daily challenge.",
     openGraph: {
       title: headline,
-      description: "Vedic math as a game. Can you beat it?",
+      description: "Vedic Math as a game. Can you beat it?",
       images: [{ url: img, width: 1200, height: 630 }],
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
       title: headline,
-      description: "Vedic math as a game. Can you beat it?",
+      description: "Vedic Math as a game. Can you beat it?",
       images: [img],
     },
   };
@@ -93,7 +93,7 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
 
         <h1 className="share-landing-title">{headline}</h1>
         <p className="sub">
-          VedAnk Sprint turns Vedic math into a game, 25 sutras as stages, a matchstick dojo,
+          VedAnk Sprint turns Vedic Math into a game, 25 sutras as stages, a matchstick dojo,
           a daily challenge and timed Blitz runs.
         </p>
         <Link className="btn btn-primary share-landing-cta" href="/signup">

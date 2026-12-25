@@ -140,7 +140,7 @@ export function dailyGameKey(dateKey: string): string {
    Eight games share one shape: a prompt, two to four options, one right.
    Each is a generator here and a row on the shelf — the view is shared. The
    `note` is shown after answering: the one-line trick that makes the answer
-   quick, which is the point of a Vedic math game. */
+   quick, which is the point of a Vedic Math game. */
 export type QuickRound = { prompt: string; options: string[]; answer: number; noteJa: string; noteEn: string };
 export type QuickGame = {
   id: string; icon: string; tint: string;
