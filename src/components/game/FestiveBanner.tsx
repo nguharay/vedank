@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { daysToNewYear, daysToXmas, isXmasMusicDay } from "@/lib/season";
+import { XmasVillage } from "./XmasScene";
 import { onXmasMusic, toggleXmasMusic, xmasMusicOn } from "./xmasMusic";
 
 /* A greeting at the very top of Home for a festival, shown only inside its
@@ -107,7 +108,7 @@ export function FestiveBanner({ lang, onDaily, onGames, dailyDone = false }: { l
     <div className={`festive-banner ${f.id}${go ? " go" : ""}`} role={go ? "button" : "note"} tabIndex={go ? 0 : undefined}
       onClick={go ? open : undefined} onKeyDown={go ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open?.(); } } : undefined}>
       <span className="festive-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i></span>
-      <span className="festive-diya" aria-hidden="true">{f.icon ?? "🪔"}</span>
+      {xmas ? <XmasVillage /> : <span className="festive-diya" aria-hidden="true">{f.icon ?? "🪔"}</span>}
       {xmas && isXmasMusicDay(now) && <MusicButton lang={lang} />}
       {go && <span className="festive-go" aria-hidden="true">›</span>}
       <div className="festive-body">

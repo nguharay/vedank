@@ -1,5 +1,6 @@
 "use client";
 import { FestiveBanner } from "./FestiveBanner";
+import { XmasOrnaments } from "./XmasScene";
 import { isXmasSeason } from "@/lib/season";
 import { armXmasMusic, disarmXmasMusic, setXmasQuiet } from "./xmasMusic";
 import { initNativeApp, setNativeAtHome } from "@/lib/native";
@@ -3184,7 +3185,7 @@ export function GameApp({
   /* the peeking buddy: not inside a game or a battle (nothing to say there),
      with a dot when something is waiting to be claimed or fixed */
   return (
-    <div id="app" data-skin={skin.skinId} data-season={xmas ? "xmas" : undefined}>
+    <div id="app" data-skin={skin.skinId} data-season={xmas ? "xmas" : undefined} data-menus={xmas && onMenus ? "" : undefined}>
       <div className="sparkle-field">
         {sparkles.map((s, i) => (
           <span
@@ -3223,6 +3224,7 @@ export function GameApp({
       </div>
 
       <header>
+        {xmas && onMenus && <XmasOrnaments />}
         {(view === "home" || view === "games" || view === "train" || dailyTab) && (
           <button className="back-btn avatar-btn" aria-label={t.menu.accountLabel} onClick={() => setMenuOpen((o) => !o)}>
             {(user.name?.[0] || user.email?.[0] || "?").toUpperCase()}
