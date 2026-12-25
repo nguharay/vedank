@@ -4,6 +4,8 @@ import { XmasOrnaments } from "./XmasScene";
 import { isXmasSeason } from "@/lib/season";
 import { armXmasMusic, disarmXmasMusic, setXmasQuiet } from "./xmasMusic";
 import { initNativeApp, setNativeAtHome } from "@/lib/native";
+import { goId } from "@/lib/game/destinations";
+import { PARTY_GAMES, type PartyGame } from "@/lib/game/party";
 import { HomeBanner } from "./HomeBanner";
 import { useRoomPoll } from "./useRoomPoll";
 
@@ -1074,7 +1076,9 @@ export function GameApp({
     if (view !== "party") { gameFromHomeRef.current = false; setView("party"); }
   }
   /* the party game to show first — the arcade games open their own race */
-  const [partyFirst, setPartyFirst] = useState<"tug" | "space" | "river">("tug");
+  const [partyFirst, setPartyFirst] = useState<PartyGame>("tug");
+  /* a notification for one multiplayer game: its modes open at once */
+  const [partyOpen, setPartyOpen] = useState(0);
   function guestLocked(kind: string): boolean {
     if (!guest) return false;
     setLockOpen(kind);
@@ -2830,6 +2834,76 @@ export function GameApp({
       }
       beginCompetition(c);
     })();
+  }, []);
+
+  /* 🔗 /?go=<page>: where a notification lands (lib/game/destinations.ts).
+     Guests and locked games get the same notes as a tap on that card. */
+  async function goTo(id: string) {
+    setMenuOpen(false); setTreeOpen(false); setFriendsOpen(false); setLeaderboardOpen(false);
+    fromTrainRef.current = false;
+    if (id === "home") { goHome(); return; }
+    if (id === "games") { openGames(); return; }
+    if (id === "daily") { openDailyTab(); return; }
+    if (id === "train") { openTrain(); return; }
+    if (id === "blitz") { openTrain(); openBlitzPicker(); return; }
+    if (id === "tricks") { openTrain(); trainGo(openMagic)(); return; }
+    if (id === "matchsticks") { openTrain(); trainGo(openDojo)(); return; }
+    if (id === "cards") { window.dispatchEvent(new CustomEvent("vedank:collection")); return; }
+    if (id === "invite") { window.dispatchEvent(new CustomEvent("vedank:invite")); return; }
+    if (id === "tree") { goHome(); if (tree) setTreeOpen(true); return; }
+    if (id === "rank") { goHome(); if (!guestLocked("rank") && !leaderboardOpen) void toggleLeaderboard(); return; }
+    if (id === "friends") { goHome(); if (!guestLocked("friends")) void openFriends(); return; }
+    if (id === "review") {
+      goHome();                              /* nothing to fix: Home is the page */
+      if (!guest) await startReview().catch(() => {});
+      return;
+    }
+    if (id === "lesson") {
+      const at = TOPICS.findIndex((tp) => topicProgressOf(progress, tp.id).cleared < STAGE_COUNT);
+      goHome();
+      if (at < 0) return;                    /* every lesson done */
+      if (guest && at >= GUEST_TOPICS) { setLockOpen("topic"); return; }
+      continueStage(TOPICS[at].id, topicProgressOf(progress, TOPICS[at].id).cleared + 1);
+      return;
+    }
+    if (id === "party") { setPartyFirst("tug"); setPartyOpen(0); setView("party"); return; }
+    if (PARTY_GAMES.includes(id as PartyGame) && id !== "space" && id !== "river") {
+      setPartyFirst(id as PartyGame); setPartyOpen((n) => n + 1); setView("party");
+      return;
+    }
+    openGames();                             /* Back from the game leads to Play */
+    if (id === "crossmath" || id === "slide") { const v = id; shelf(() => setView(v), v)(); return; }
+    launchGame(id);
+    gameFromHomeRef.current = false;
+  }
+  const goToRef = useRef(goTo);
+  const goPending = useRef<string | null>(null);
+  useEffect(() => { goToRef.current = goTo; });
+  useEffect(() => {
+    const go = (id: string) => { track("notification_page", { page: id }); void goToRef.current(id); };
+    /* opened by the tap: wait for the first screen (saved bests, unlocks) */
+    const id = goId(window.location.pathname === "/" ? `/${window.location.search}` : "");
+    if (id) {
+      goPending.current = id;
+      window.history.replaceState(window.history.state, "", "/");
+    }
+    const t0 = setTimeout(() => {
+      const to = goPending.current;
+      goPending.current = null;
+      if (to) go(to);
+    }, 350);
+    /* already open: the service worker (public/sw.js) or the store app's own
+       reminder (lib/native.ts) says where to go, with no reload */
+    const onMsg = (e: MessageEvent) => {
+      const to = e.data?.type === "vedank:go" ? goId(String(e.data.url)) : null;
+      if (!to) return;
+      e.ports[0]?.postMessage("ok");
+      go(to);
+    };
+    const onGo = (e: Event) => { const to = goId(String((e as CustomEvent<string>).detail)); if (to) go(to); };
+    navigator.serviceWorker?.addEventListener("message", onMsg);
+    window.addEventListener("vedank:go", onGo);
+    return () => { clearTimeout(t0); navigator.serviceWorker?.removeEventListener("message", onMsg); window.removeEventListener("vedank:go", onGo); };
   }, []);
 
   /* The other half of guest play: someone who just signed up arrives here with
@@ -4929,8 +5003,8 @@ export function GameApp({
         )}
         {view === "party" && (
           <section className="view active">
-            <PartyGames key={partyFirst} lang={lang} sound={sound} celebrate={() => confetti.burstCenter(110, 0.4)} game={partyFirst}
-              joinCode={partyJoinCode} onJoined={() => setPartyJoinCode(null)} onBack={() => { setPartyFirst("tug"); setView("games"); }}
+            <PartyGames key={`${partyFirst}-${partyOpen}`} openNow={partyOpen > 0} lang={lang} sound={sound} celebrate={() => confetti.burstCenter(110, 0.4)} game={partyFirst}
+              joinCode={partyJoinCode} onJoined={() => setPartyJoinCode(null)} onBack={() => { setPartyFirst("tug"); setPartyOpen(0); setView("games"); }}
               guest={guest} onNeedAccount={() => setLockOpen("race-online")} onLobby={setPartyLobby}
               createNow={partyCreate} onCreateTaken={() => setPartyCreate(false)} />
           </section>

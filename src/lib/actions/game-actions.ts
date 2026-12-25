@@ -167,7 +167,7 @@ export async function challengeAction(toUserId: string, score: number, level: nu
       await sendTo(toUserId, {
         title: `${me || "友だち"} さんから挑戦状`,
         body: `${Math.floor(score)}点に挑戦しよう！ · Beat ${Math.floor(score)} to win`,
-        url: "/",
+        url: "/?go=friends",
         tag: "duel",
       });
     } catch {}

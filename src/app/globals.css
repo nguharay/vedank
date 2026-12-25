@@ -2802,6 +2802,8 @@ circle.stick-tip.sel-tip{ fill:#2B6FEA; }
 .rem-actions{ display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; max-width:220px; }
 .rem-actions button, .rem-add, .rem-modal-actions button{ font:800 12px/1 inherit; font-family:inherit; padding:7px 10px; border-radius:8px; border:2px solid var(--ink-line); background:var(--surface); color:var(--ink); cursor:pointer; }
 .rem-actions button.danger{ color:#b91c1c; border-color:#b91c1c; }
+.rem-opens{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; font-size:12.5px; font-weight:800; color:var(--ink); }
+.rem-page{ min-width:0; max-width:100%; min-height:36px; padding:6px 8px; border-radius:8px; border:2px solid var(--line); background:var(--surface); color:var(--ink); font-family:inherit; font-size:14px; font-weight:700; }
 .rem-toggle{ font-size:12px; font-weight:800; display:flex; align-items:center; gap:4px; padding:6px 4px; }
 .rem-add{ margin-top:8px; background:#ffcf3a; }
 .rem-runs{ width:100%; border-collapse:collapse; font-size:12.5px; }

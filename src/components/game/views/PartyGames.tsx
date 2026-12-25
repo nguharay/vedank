@@ -97,7 +97,7 @@ const COACH_TIPS: Record<PartyGame, [string, string]> = {
 
 const allRecs = () => Object.fromEntries(PARTY_GAMES.map((g) => [g, readRec(g)])) as Record<PartyGame, Record_>;
 
-export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode, onJoined, onBack, guest, onNeedAccount, onLobby, createNow, onCreateTaken }: {
+export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode, onJoined, onBack, guest, onNeedAccount, onLobby, createNow, onCreateTaken, openNow }: {
   lang: L; sound: Sound; celebrate: () => void; game: PartyGame; joinCode: string | null; onJoined: () => void; onBack: () => void;
   guest: boolean; onNeedAccount: () => void;
   /* told whether the game list (no room open) is showing: the app then puts
@@ -107,6 +107,8 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
      start, or the game the list opened on; the host can switch it in the
      room) and say the request was taken */
   createNow?: boolean; onCreateTaken?: () => void;
+  /* from a notification: open this game's modes straight away */
+  openNow?: boolean;
 }) {
   const ja = lang === "ja";
   const [room, setRoom] = useState<PartyRoomView | null>(null);
@@ -203,7 +205,7 @@ export function PartyGames({ lang, sound, celebrate, game: initialGame, joinCode
   /* solo rounds keep counting up across games, so each new game is a new round */
   const soloRound = useRef(0);
   /* alone or with friends, the game opens on its three modes first */
-  const [pickFor, setPickFor] = useState<PartyGame | null>(null);
+  const [pickFor, setPickFor] = useState<PartyGame | null>(openNow ? initialGame : null);
   const [pickRoom, setPickRoom] = useState(false);        /* the mode is for a room with friends */
   /* how to play: by itself the first few times alone, or from its button */
   const [how, setHow] = useState<{ g: PartyGame; go?: () => void } | null>(null);
