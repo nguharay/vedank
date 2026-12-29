@@ -1036,6 +1036,8 @@ export function GameApp({
     view === "quick"
       ? (lang === "ja" ? quickGame(quickId)?.nameJa : quickGame(quickId)?.name) ?? t.headerTitles.quick
       : t.headerTitles[view];
+  const headerSub = view === "games" ? (lang === "ja" ? "スプリント" : "Sprint")
+    : view === "home" ? (lang === "ja" ? "インド式数学" : "Vedic Math") : headerTitle;
 
   /* Guests get a taste — the first two topics, Blitz, Game of the Day and
      three shelf games — and a lock everywhere else. Everything is one tap
@@ -3309,13 +3311,13 @@ export function GameApp({
           <img src="/brand/vedank-mark.png" alt="" className="header-mark" />
         </button>
         <div className="header-title">
-          {/^VedAnk/.test(headerTitle ?? "") ? (
-            /* the app's own name as a wordmark, in the logo's lettering and teal */
-            <h1 className="brand">
-              <span className="brand-word">VedAnk</span>
-              {lang === "ja" && (headerTitle ?? "").replace(/^VedAnk\s*/, "") && <small className="brand-sub">{(headerTitle ?? "").replace(/^VedAnk\s*/, "")}</small>}
-            </h1>
-          ) : <h1>{headerTitle}</h1>}
+          {/* VedAnk on every page, in the logo's lettering and teal; the line
+              under it says where you are: Sprint on Play, Vedic Math on Home,
+              the page's own name everywhere else */}
+          <h1 className="brand">
+            <span className="brand-word">VedAnk</span>
+            <small className="brand-sub">{headerSub}</small>
+          </h1>
         </div>
         <div className="stats-row">
           <button className={`stat stat-flame${dailyStreak > 0 ? " lit" : ""}`} onClick={() => openShare("streak")} aria-label={`${t.share.statStreak} ${dailyStreak}, ${t.share.shareBtn}`}>
