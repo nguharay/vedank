@@ -13,7 +13,7 @@ export default function ForgotPasswordPage() {
       <div className="auth-card">
         <img src="/brand/vedank-logo.png" alt="" className="auth-logo" />
         <div className="auth-mascot">
-          <Mascot mood="happy" />
+          <Mascot pose="think" />
         </div>
         <h1>Reset your password</h1>
         <p className="sub">Enter the email on your account and we&rsquo;ll get you a reset link.</p>

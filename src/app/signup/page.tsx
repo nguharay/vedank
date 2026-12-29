@@ -138,7 +138,7 @@ export default function SignupPage() {
           </div>
         </div>
         <div className="auth-mascot">
-          <Mascot mood="excited" />
+          <Mascot pose="wave" />
         </div>
         <div className="auth-kicker">{c.kicker}</div>
         <h1>{c.title}</h1>
