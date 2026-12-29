@@ -13,9 +13,14 @@ export function daysToXmas(now: number): number {
   return Math.round((Date.UTC(jst.getUTCFullYear(), 11, 25) - today) / 86400_000);
 }
 
-/* the Christmas songs stop once Christmas Day is over (Japan time), a day
-   before the snow and the lights go */
-export function isXmasMusicDay(now: number): boolean {
+/* the season's music: from 1 December to 3 January, when the New Year greeting
+   goes (Japan time). Jingle Bells itself stops once Christmas Day is over; the
+   three gentle tunes carry on. */
+export function isMusicSeason(now: number): boolean {
+  const jst = new Date(now + 9 * 3600_000);
+  return jst.getUTCMonth() === 11 || (jst.getUTCMonth() === 0 && jst.getUTCDate() <= 3);
+}
+export function isJingleDay(now: number): boolean {
   return isXmasSeason(now) && daysToXmas(now) >= 0;
 }
 

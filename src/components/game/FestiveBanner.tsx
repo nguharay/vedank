@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { daysToNewYear, daysToXmas, isXmasMusicDay } from "@/lib/season";
+import { daysToNewYear, daysToXmas, isMusicSeason } from "@/lib/season";
 import { XmasVillage } from "./XmasScene";
 import { onXmasMusic, toggleXmasMusic, xmasMusicOn } from "./xmasMusic";
 
@@ -87,8 +87,8 @@ function MusicButton({ lang }: { lang: "en" | "ja" }) {
   useEffect(() => { const t0 = setTimeout(() => setOn(xmasMusicOn()), 0); const off = onXmasMusic(setOn); return () => { clearTimeout(t0); off(); }; }, []);
   return (
     <button className={`festive-note${on ? " on" : ""}`} aria-pressed={on} onClick={(e) => { e.stopPropagation(); toggleXmasMusic(); }}
-      aria-label={on ? (lang === "ja" ? "音楽をとめる" : "Stop the music") : (lang === "ja" ? "クリスマスの音楽" : "Christmas music")}
-      title={on ? (lang === "ja" ? "音楽をとめる" : "Stop the music") : (lang === "ja" ? "クリスマスの音楽" : "Christmas music")}>
+      aria-label={on ? (lang === "ja" ? "音楽をとめる" : "Stop the music") : (lang === "ja" ? "音楽をながす" : "Play the music")}
+      title={on ? (lang === "ja" ? "音楽をとめる" : "Stop the music") : (lang === "ja" ? "音楽をながす" : "Play the music")}>
       {on ? "🔇" : "🎵"}
     </button>
   );
@@ -109,7 +109,7 @@ export function FestiveBanner({ lang, onDaily, onGames, dailyDone = false }: { l
       onClick={go ? open : undefined} onKeyDown={go ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open?.(); } } : undefined}>
       <span className="festive-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i></span>
       {xmas ? <XmasVillage /> : <span className="festive-diya" aria-hidden="true">{f.icon ?? "🪔"}</span>}
-      {xmas && isXmasMusicDay(now) && <MusicButton lang={lang} />}
+      {(xmas || ny) && isMusicSeason(now) && <MusicButton lang={lang} />}
       {go && <span className="festive-go" aria-hidden="true">›</span>}
       <div className="festive-body">
         <strong>{xmas ? xmasTitle(now, lang) : ny ? nyTitle(now, lang) : f.title[lang]}</strong>
