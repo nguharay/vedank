@@ -1038,6 +1038,8 @@ export function GameApp({
       : t.headerTitles[view];
   const headerSub = view === "games" ? (lang === "ja" ? "スプリント" : "Sprint")
     : view === "home" ? (lang === "ja" ? "インド式数学" : "Vedic Math") : headerTitle;
+  /* how wide that line is, in font sizes: a Japanese letter is a full one */
+  const headerEm = [...headerSub].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 1.05 : /[A-Z]/.test(ch) ? 0.78 : 0.62), 0).toFixed(1);
 
   /* Guests get a taste — the first two topics, Blitz, Game of the Day and
      three shelf games — and a lock everywhere else. Everything is one tap
@@ -3316,7 +3318,7 @@ export function GameApp({
               the page's own name everywhere else */}
           <h1 className="brand">
             <span className="brand-word">VedAnk</span>
-            <small className="brand-sub">{headerSub}</small>
+            <small className="brand-sub" style={{ "--em": headerEm } as React.CSSProperties}>{headerSub}</small>
           </h1>
         </div>
         <div className="stats-row">
@@ -4241,9 +4243,10 @@ export function GameApp({
           <>
             <div className="menu-overlay" onClick={() => setLeaderboardOpen(false)} />
             <div className="sheet-panel">
-              <div className="sheet-panel-title">
+              <div className="sheet-panel-title sheet-title-stay">
                 <span><UiIcon name="league" size="1.1em" /> {ja ? "リーグ" : "Leagues"}</span>
                 {me?.position && <span className="sheet-panel-count">{ja ? `${me.position}位 / ${lb!.total}人` : `#${me.position} of ${lb!.total}`}</span>}
+                <button className="sheet-x" onClick={() => setLeaderboardOpen(false)} aria-label={t.share.close}>✕</button>
               </div>
               <div className="lb-rule lb-rule-tight">
                 <b>{ja ? "ステージをクリアして、上のリーグへ！ほかの人もすすむから、クリアしつづけよう。" : "Clear stages to climb. Others climb too, so keep going!"}</b>
