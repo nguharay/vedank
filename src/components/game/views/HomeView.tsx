@@ -315,14 +315,16 @@ export function HomeView({
         ? "インド式数学の「ひらめき」を、モンスターとのバトルで身につけよう。トピックを順番にクリアして、先へ進もう。"
         : "Learn the clever shortcuts of Vedic Math by battling monsters. Clear topics in order to move ahead."} />
 
-      {/* drawn on the page itself: the view slides in with a transform, which
-          would pin a fixed button to the view instead of the screen */}
+      {/* drawn on the app itself: the view slides in with a transform, which
+          would pin a fixed button to the view instead of the screen. Not on the
+          page body: #app keeps its layers to itself (isolation), so from there
+          the button would sit on top of every open window */}
       {jump && createPortal(
         <button className={`map-jump ${jump}`} onClick={jumpToStage}>
           <span className="map-jump-arrow" aria-hidden="true">{jump === "down" ? "↓" : "↑"}</span>
           {lang === "ja" ? "いまのステージへ" : "To my stage"}
         </button>,
-        document.body
+        document.getElementById("app") ?? document.body
       )}
       <div className="path-wrap" ref={pathWrapRef}>
         {mapGeo.d && (

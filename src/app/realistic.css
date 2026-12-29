@@ -369,3 +369,49 @@ header{ border-bottom:0; box-shadow:0 1px 0 var(--ink-line), 0 8px 20px -12px rg
 #app[data-season="xmas"] .dock-play::before{ content:""; position:absolute; z-index:3; left:50%; top:-9px; width:20px; height:12px; margin-left:-10px; border-radius:5px 5px 2px 2px; background:linear-gradient(90deg,#b77a14,#ffe08a 45%,#c98612); box-shadow:0 1px 2px rgba(0,0,0,.35); pointer-events:none; }
 #app[data-season="xmas"] .dock-play::after{ content:""; position:absolute; z-index:2; left:50%; top:-18px; width:12px; height:12px; margin-left:-6px; border-radius:50%; border:2.5px solid #e0a52e; pointer-events:none; }
 @media (prefers-reduced-motion: reduce){ .xmas-hang span, .xs *, .xs-snow{ animation:none !important; } .xs-santa{ right:40px; } .xs-smoke{ display:none; } }
+
+/* ---------- Cross Math: fits one screen, and a clear chosen square ---------- */
+.cm .cm-board{ width:max-content; max-width:100%; }
+.cm .cm-grid{ gap:3px; }
+.cm .cm-num, .cm .cm-cell{ font-size:clamp(13px, calc(var(--cm, 44px) * .44), 24px); }
+.cm .cm-num.n3, .cm .cm-cell.n3{ font-size:clamp(10px, calc(var(--cm, 44px) * .34), 18px); }
+.cm .cm-op span, .cm .cm-eq span{ font-size:clamp(15px, calc(var(--cm, 44px) * .7), 34px); }
+.cm .cm-grid > :not(.cm-empty){ border-radius:clamp(6px, calc(var(--cm, 44px) * .2), 10px); }
+/* the chosen square: yellow, ringed and gently pulsing, whatever its state */
+.cm .cm-grid > .cm-cell.sel{ position:relative; z-index:2; background:#ffd84a; color:#3a2500; box-shadow:0 0 0 3px #fff, 0 0 0 6px #ff7a1a, 0 6px 14px rgba(0,0,0,.45); animation:cm-sel 1s ease-in-out infinite alternate; }
+.cm .cm-grid > .cm-cell.drop{ position:relative; z-index:3; background:#fff0b0; box-shadow:0 0 0 3px #fff, 0 0 0 7px #ffb020; }
+@keyframes cm-sel{ from{ box-shadow:0 0 0 2px #fff, 0 0 0 4px #ff7a1a, 0 6px 14px rgba(0,0,0,.45); } to{ box-shadow:0 0 0 3px #fff, 0 0 0 7px #ff7a1a, 0 6px 14px rgba(0,0,0,.45); } }
+@media (prefers-reduced-motion: reduce){ .cm .cm-grid > .cm-cell.sel{ animation:none; } }
+.cm-under{ margin-top:14px; }
+.cm-under .cm-tray{ display:grid; min-height:0; margin:0 auto; }
+.cm-tray > span{ grid-area:1/1; display:flex; flex-wrap:wrap; justify-content:center; align-content:flex-start; gap:8px; }
+.cm-tray-hold{ visibility:hidden; pointer-events:none; }
+.cm-tray-hold i{ font-style:normal; display:grid; place-items:center; }
+.cm-under .match-hint{ margin:10px 0 0; }
+.cm-resets{ display:flex; justify-content:center; flex-wrap:wrap; gap:0 18px; }
+.cm.tight .cm-mode{ margin-bottom:6px; padding:2px; } .cm.tight .cm-mode button{ padding:4px 14px; }
+.cm.tight .match-head{ margin-bottom:12px; } .cm.tight .match-stat{ flex-direction:row; gap:6px !important; padding:3px 6px; }
+.cm.tight .cm-intro{ padding:3px 8px; font-size:12px; margin-bottom:12px; }
+.cm.tight .cm-board{ padding:8px; }
+.cm.tight .cm-under{ margin-top:12px; }
+.cm.tight .match-hint{ display:none; }
+.cm.tight .cm-tray > span{ gap:6px; }
+.cm.tight .cm-tile{ min-width:38px; height:38px; padding:0 7px; font-size:18px; }
+/* small phones: one slim row on top */
+.cm.mini{ display:grid; grid-template-columns:auto 1fr; column-gap:8px; align-items:start; }
+.cm.mini > *{ grid-column:1 / -1; }
+.cm.mini > .cm-mode{ grid-column:1; margin:0 0 12px; } .cm.mini .cm-mode button{ padding:4px 8px; font-size:12px; }
+.cm.mini > .match-head{ grid-column:2; gap:4px; }
+.cm.mini .match-stat{ flex-direction:column; gap:0 !important; padding:1px 2px; } .cm.mini .match-stat-k{ font-size:9px; letter-spacing:0; } .cm.mini .match-stat-v{ font-size:13px; line-height:1.15; }
+.cm.mini .cm-tray > span{ gap:5px; }
+.cm.mini .cm-tile{ min-width:34px; height:34px; padding:0 5px; font-size:16px; }
+.cm.mini .cm-reset{ margin-top:4px; }
+/* ...and a tall, narrow board has its numbers beside it */
+.cm.side{ grid-template-columns:auto minmax(0,1fr); }
+.cm.side > .cm-mode{ grid-column:1 / -1; justify-self:start; grid-row:1; }
+.cm.side > .match-head{ grid-column:1 / -1; grid-row:1; margin-left:150px; }
+.cm.side > .cm-board{ grid-column:1; margin:0 0 0 7px; }
+.cm.side > .cm-under{ grid-column:2; margin:0; }
+.cm.side .cm-tray{ min-width:0; } .cm.side .cm-tile{ min-width:44px; height:32px; }
+.cm.side .cm-resets{ flex-direction:column; align-items:center; margin-top:6px; } .cm.side .cm-reset{ font-size:11.5px; }
+.cm.side > .match-done{ grid-column:1 / -1; }
