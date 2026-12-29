@@ -1,6 +1,6 @@
 "use client";
 
-import { isXmasMusicDay } from "@/lib/season";
+import { isJingleDay, isMusicSeason } from "@/lib/season";
 
 /* 🎵 Christmas music for the season: the whole of "Jingle Bells"
    (traditional, 1857) on soft bells and a little bass, taking turns with
@@ -8,11 +8,12 @@ import { isXmasMusicDay } from "@/lib/season";
    a bamboo flute, as a music-box lullaby, and on a santoor with quiet tabla.
    When one ends the next begins. The browser plays them itself, so there is
    no audio file to download. On by default on the menus: browsers allow no
-   sound before the first tap, so it starts on that tap. Turning it off lasts
-   for this visit; the app's own sound switch is always respected. It keeps
+   sound before the first tap, so it starts on that tap. Turned off, it stays
+   off until it is turned on again; the app's own sound switch is always respected. It keeps
    playing in the games (a little softer, under their sounds), but not in
    Rhythm Tap, which has its own music, and it stops when the app goes to
-   the background. It ends for good after 25 December (Japan time). */
+   the background. Jingle Bells ends after 25 December; the three
+   gentle versions take turns until 3 January (Japan time). */
 
 const NOTE: Record<string, number> = {
   C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
@@ -132,11 +133,17 @@ type Voice = "bells" | "flute" | "box" | "santoor";
 type Track = { voice: Voice; events: Ev[]; loopBeats: number; beat: number; echo: number };
 const JINGLE: Track = { voice: "bells", events: JINGLE_EVENTS, loopBeats: LOOP_BEATS, beat: BEAT, echo: 0 };
 const wish = (voice: Voice, beat: number, echo: number): Track => ({ voice, events: WISH_EVENTS, loopBeats: WISH_TOTAL + 4, beat, echo });
-const TRACKS: Track[] = [JINGLE, wish("flute", 0.48, 0.3), JINGLE, wish("box", 0.5, 0.3), JINGLE, wish("santoor", 0.42, 0.22)];
-let track = 0, nextTrack = 0;
+const FLUTE = wish("flute", 0.48, 0.3), BOX = wish("box", 0.5, 0.3), SANTOOR = wish("santoor", 0.42, 0.22);
+const WITH_JINGLE: Track[] = [JINGLE, FLUTE, JINGLE, BOX, JINGLE, SANTOOR];
+const GENTLE: Track[] = [FLUTE, BOX, SANTOOR];
+let track: Track = FLUTE, turn = 0;
+function nextSong(): Track {
+  const list = isJingleDay(Date.now()) ? WITH_JINGLE : GENTLE;
+  return list[turn++ % list.length];
+}
 
-/* "off" once the player stops it: for this visit only (sessionStorage), so
-   every new visit starts with the music on again */
+/* on by default; once the player turns it off it stays off, on every later
+   visit too, until they turn it on again (localStorage) */
 const PREF_KEY = "sutraSprint.xmasMusic";
 const SOUND_KEY = "sutraSprint.soundOn";        /* the app's sound switch (useSound) */
 let ctx: AudioContext | null = null, master: GainNode | null = null, echo: GainNode | null = null;
@@ -254,16 +261,17 @@ function play(c: AudioContext, out: AudioNode, e: Ev, t: number, tr: Track) {
 }
 function pump() {
   if (!ctx || !master) return;
-  /* still open when Christmas Day ends: fade out */
-  if (!isXmasMusicDay(Date.now())) { stopXmasMusic(); return; }
+  /* still open when the season ends: fade out */
+  if (!isMusicSeason(Date.now())) { stopXmasMusic(); return; }
+  /* still open when Christmas Day ends: on to a gentle tune */
+  if (track === JINGLE && !isJingleDay(Date.now())) { stopXmasMusic(); startXmasMusic(); return; }
   const until = ctx.currentTime + 1.2;
   for (;;) {
-    let tr = TRACKS[track];
+    let tr = track;
     if (next >= tr.events.length) {
       /* this song is over: on to the next one */
       next = 0; loopAt += tr.loopBeats * tr.beat;
-      track = nextTrack; nextTrack = (track + 1) % TRACKS.length;
-      tr = TRACKS[track];
+      tr = track = nextSong();
       echo?.gain.setValueAtTime(tr.echo, Math.max(loopAt, ctx.currentTime));
     }
     const e = tr.events[next], t = loopAt + e.beat * tr.beat;
@@ -277,11 +285,9 @@ export function xmasMusicOn() { return timer !== null; }
 export function onXmasMusic(fn: (on: boolean) => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 
 function wanted() {
-  try { return sessionStorage.getItem(PREF_KEY) !== "off" && localStorage.getItem(SOUND_KEY) !== "0"; } catch { return true; }
+  try { return localStorage.getItem(PREF_KEY) !== "off" && localStorage.getItem(SOUND_KEY) !== "0"; } catch { return true; }
 }
-function setPref(on: boolean) { try { sessionStorage.setItem(PREF_KEY, on ? "on" : "off"); } catch {} }
-/* (an "off" kept from before, when it lasted for good, is dropped) */
-try { if (typeof localStorage !== "undefined") localStorage.removeItem(PREF_KEY); } catch {}
+function setPref(on: boolean) { try { localStorage.setItem(PREF_KEY, on ? "on" : "off"); } catch {} }
 
 /* the player's own switch */
 export function toggleXmasMusic() {
@@ -295,7 +301,7 @@ function removeTap() { window.removeEventListener("pointerdown", onFirstTap); wi
 export function armXmasMusic() {
   if (typeof window === "undefined") return;
   armed = true;
-  if (!isXmasMusicDay(Date.now()) || !wanted() || timer) return;
+  if (!isMusicSeason(Date.now()) || !wanted() || timer) return;
   if (ctx && ctx.state === "running") { startXmasMusic(); return; }
   removeTap();
   window.addEventListener("pointerdown", onFirstTap, { once: true, passive: true });
@@ -310,7 +316,7 @@ export function setXmasQuiet(quiet: boolean) {
 export function disarmXmasMusic() { armed = false; if (typeof window !== "undefined") removeTap(); stopXmasMusic(); }
 
 export function startXmasMusic() {
-  if (!isXmasMusicDay(Date.now())) return;
+  if (!isMusicSeason(Date.now())) return;
   if (timer || typeof window === "undefined") return;
   const w = window as unknown as { webkitAudioContext?: typeof AudioContext };
   const Ctor = window.AudioContext || w.webkitAudioContext;
@@ -319,8 +325,8 @@ export function startXmasMusic() {
   if (ctx.state === "suspended") void ctx.resume();
   master = ctx.createGain(); master.gain.value = level; master.connect(ctx.destination);
   echo = makeEcho(ctx, master);
-  track = nextTrack; nextTrack = (track + 1) % TRACKS.length;
-  echo.gain.value = TRACKS[track].echo;
+  track = nextSong();
+  echo.gain.value = track.echo;
   loopAt = ctx.currentTime + 0.1; next = 0;
   pump();
   timer = setInterval(pump, 250);

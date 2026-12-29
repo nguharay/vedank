@@ -1,7 +1,7 @@
 "use client";
 import { FestiveBanner } from "./FestiveBanner";
 import { XmasOrnaments } from "./XmasScene";
-import { isXmasSeason } from "@/lib/season";
+import { isMusicSeason, isXmasSeason } from "@/lib/season";
 import { armXmasMusic, disarmXmasMusic, setXmasQuiet } from "./xmasMusic";
 import { initNativeApp, setNativeAtHome } from "@/lib/native";
 import { goId } from "@/lib/game/destinations";
@@ -1229,11 +1229,11 @@ export function GameApp({
   const [dailyPick, setDailyPick] = useState<number | null>(null);
   const [dailyDone, setDailyDone] = useState<{ points: number; correct: number } | null>(null);
   const dailyTab = view === "daily" && (dailyQs.length === 0 || !!dailyDone || !!dailyStatus?.played);
-  /* Christmas music (on by default in December) on the menus... */
+  /* the season's music (on by default, December to 3 January) on the menus... */
   const onMenus = view === "home" || view === "games" || view === "train" || dailyTab;
   /* ...and in the games too, softer, except Rhythm Tap (its own music) */
   const musicHere = view !== "rhythm";
-  useEffect(() => { if (xmas && musicHere && sound.on) armXmasMusic(); else disarmXmasMusic(); }, [xmas, musicHere, sound.on]);
+  useEffect(() => { if (isMusicSeason(Date.now()) && musicHere && sound.on) armXmasMusic(); else disarmXmasMusic(); }, [musicHere, sound.on]);
   useEffect(() => { setXmasQuiet(!onMenus); }, [onMenus]);
   /* which bottom-bar item is open, so it can be lit */
   const navAt = leaderboardOpen ? "rank" : dailyTab ? "daily" : view === "games" ? "play" : view === "train" ? "train" : "home";
