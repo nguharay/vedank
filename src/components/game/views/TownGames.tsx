@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { RunResults } from "./RunResults";
 import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
@@ -430,6 +430,63 @@ export function CrossMath({ lang, sound, celebrate }: Props) {
     sound.click();
   }
 
+  /* 📐 the whole puzzle on one screen: the squares are sized so the board and
+     every number under it fit between the header and the bottom bar. A tall
+     board first drops the hint and slims the rest (.tight). On a small phone a
+     narrow board then gets its numbers beside it (.side) and a wide one a
+     single slim row on top (.mini). The tray keeps the
+     height it has when full, so nothing moves as numbers are placed. */
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const introShown = !solved && !!(hard ? level === 1 : CM_INTRO[level]);
+  const trayAll = p ? [...p.blanks.map((i) => (p.cells[i] as { v: number }).v), ...p.decoys] : [];
+  const trayKey = trayAll.join();
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || !p) return;
+    const fit = () => {
+      const grid = root.querySelector<HTMLElement>(".cm-grid"), board = root.querySelector<HTMLElement>(".cm-board"), under = root.querySelector<HTMLElement>(".cm-under");
+      const main = root.closest("main");
+      if (!grid || !board) return;
+      const foot = document.querySelector<HTMLElement>(".footerbar");
+      const bottom = foot && foot.offsetHeight ? foot.getBoundingClientRect().top : window.innerHeight;
+      const measure = () => {
+        const cs = getComputedStyle(board);
+        const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+        const side = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+        const top = board.getBoundingClientRect().top + window.scrollY + (main?.scrollTop ?? 0);
+        /* when solved, the "next" panel takes the tray's place: keep the size */
+        const below = under ? under.offsetHeight + parseFloat(getComputedStyle(under).marginTop) : 0;
+        const gap = 3;
+        const beside = root.classList.contains("side");
+        const byW = (Math.min(400, root.clientWidth) - (beside ? 128 : 0) - side - gap * (p.w - 1)) / p.w;
+        const byH = (bottom - 8 - top - pad - (beside ? 4 : below) - gap * (p.h - 1)) / p.h;
+        return { byW, cell: Math.floor(Math.min(byW, byH)) };
+      };
+      root.classList.remove("tight", "side", "mini");
+      let m = measure();
+      if (m.cell < Math.min(40, Math.floor(m.byW))) { root.classList.add("tight"); m = measure(); }
+      if (m.cell < 34) {
+        root.classList.add("mini"); m = measure();
+        if (p.h > p.w && m.cell < 34) {
+          root.classList.add("side");
+          const beside = measure();
+          if (beside.cell > m.cell) m = beside; else root.classList.remove("side");
+        }
+      }
+      root.style.setProperty("--cm", `${Math.max(22, m.cell)}px`);
+    };
+    if (solved) return;
+    fit();
+    /* once more when the fonts are in, and whenever the screen changes */
+    let on = true;
+    document.fonts?.ready.then(() => { if (on) fit(); }).catch(() => {});
+    window.addEventListener("resize", fit);
+    return () => { on = false; window.removeEventListener("resize", fit); };
+  }, [p, solved, introShown, ja]);
+
+  /* solved: the "next puzzle" button is brought into view */
+  useEffect(() => { if (solved) rootRef.current?.querySelector(".match-done")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [solved]);
+
   if (!p) return <div className="rg" />;
   const lineOk = p.eqs.map((eq) => cmLineOk(p, filled, eq));
   /* each blank's state from the lines it sits on */
@@ -517,7 +574,7 @@ export function CrossMath({ lang, sound, celebrate }: Props) {
 
   const intro = hard ? (level === 1 ? (["Hard: all four signs, big numbers, and decoys in the tray that fit nowhere!", "ハード：＋−×÷ぜんぶ、大きな数、どこにも入らないダミーの数字もあるよ！"] as [string, string]) : undefined) : CM_INTRO[level];
   return (
-    <div className="rg">
+    <div className="rg cm" ref={rootRef}>
       <div className="cm-mode" role="radiogroup" aria-label={ja ? "むずかしさ" : "Difficulty"}>
         {([false, true] as const).map((h) => (
           <button key={String(h)} role="radio" aria-checked={hard === h} className={hard === h ? "on" : undefined} onClick={() => switchMode(h)}>
@@ -533,7 +590,7 @@ export function CrossMath({ lang, sound, celebrate }: Props) {
       {intro && !solved && <div className="cm-intro">✨ {ja ? intro[1] : intro[0]}</div>}
 
       <div className="cm-board">
-        <div className="cm-grid" style={{ gridTemplateColumns: `repeat(${p.w}, 1fr)` }}>
+        <div className="cm-grid" style={{ gridTemplateColumns: `repeat(${p.w}, var(--cm, 1fr))` }}>
           {p.cells.map((c, i) => {
             if (!c) return <span key={i} className="cm-empty" />;
             if (c.t === "op") return <span key={i} className="cm-op" data-op={c.o}><span>{c.o}</span></span>;
@@ -544,6 +601,7 @@ export function CrossMath({ lang, sound, celebrate }: Props) {
               <button key={i} data-cm={i} className={`cm-cell${(filled[i] ?? 0) >= 100 ? " n3" : ""}${sel === i ? " sel" : ""}${st ? ` ${st}` : ""}${solved ? " ok" : ""}${popped === i ? " pop" : ""}${drag?.over === i ? " drop" : ""}${drag?.from === i ? " lifted" : ""}`}
                 onClick={tapOnly(() => tapCell(i))}
                 onPointerDown={(e) => onDown(e, filled[i], i)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
+                aria-pressed={sel === i}
                 aria-label={filled[i] === null ? (ja ? "空きマス" : "blank") : String(filled[i])}>
                 <span className="mono">{filled[i] ?? ""}</span>
               </button>
@@ -559,19 +617,25 @@ export function CrossMath({ lang, sound, celebrate }: Props) {
           <button className="btn btn-primary match-again" onClick={() => setup(build(level + 1, undefined, p.shape), level + 1)}>{ja ? "次のパズル ▶" : "Next puzzle ▶"}</button>
         </div>
       ) : (
-        <>
+        <div className="cm-under">
           <div className="cm-tray" aria-label={ja ? "のこりの数字" : "Numbers left"}>
+            {/* every number of the puzzle, unseen: holds the full tray's height */}
+            <span className="cm-tray-hold" aria-hidden="true" key={trayKey}>{trayAll.map((v, k) => <i key={k} className="cm-tile mono">{v}</i>)}</span>
+            <span className="cm-tray-now">
             {tray.map((v, k) => (
               <button key={`${v}-${k}`} className="cm-tile mono" onClick={tapOnly(() => place(v))}
                 onPointerDown={(e) => onDown(e, v, "tray")} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}>{v}</button>
             ))}
             {p.blanks.every((i) => filled[i] !== null) && <span className="cm-tray-empty">{ja ? "赤いマスをタップして数字をもどそう" : "Tap a red square to take its number back"}</span>}
+            </span>
           </div>
           <p className="match-hint">{ja ? "数字をマスにドラッグ、またはマスをえらんでから数字をタップ" : "Drag a number onto a square, or pick a square and tap a number"}</p>
-          <button className="cm-reset" onClick={resetAll}>↺ {ja ? "はじめから" : "Reset"}</button>
-        </>
+          <div className="cm-resets">
+            <button className="cm-reset" onClick={resetAll}>↺ {ja ? "はじめから" : "Reset"}</button>
+            {level > 1 && <button className="cm-reset" onClick={() => setup(build(1), 1)}>⏮ {ja ? "レベル1からやりなおす" : "Start again from level 1"}</button>}
+          </div>
+        </div>
       )}
-      {level > 1 && <button className="cm-reset" onClick={() => setup(build(1), 1)}>⏮ {ja ? "レベル1からやりなおす" : "Start again from level 1"}</button>}
       {/* on the page itself: the screen's slide-in leaves a transform on the view,
           which would offset a fixed element inside it from the finger */}
       {drag && createPortal(<span className="cm-ghost mono" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{drag.v}</span>, document.body)}
