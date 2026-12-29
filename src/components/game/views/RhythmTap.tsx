@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
 import { SPEEDS, SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { Sprite } from "../Art";
+import { Mascot } from "../Mascot";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
 import { castleQuestion, type ChoiceRound } from "@/lib/game/minigames";
@@ -289,7 +290,7 @@ export function RhythmTap({ lang, sound, celebrate }: Props) {
         ))}
         {judge && <div key={judge.k} className={`rhythm-judge ${judge.cls}`}>{judge.text}</div>}
         {stageBanner && <div key={stageBanner} className="sushi-levelup"><b>{ja ? `ステージ ${stageBanner}！` : `Stage ${stageBanner}!`}</b><span>{ja ? "テンポアップ！" : "Tempo up!"}</span></div>}
-        <span className="rhythm-dj" aria-hidden="true"><Sprite id="hero" /></span>
+        <span className="rhythm-dj" aria-hidden="true"><Mascot animated={false} pose="cheer" className="sprite" /></span>
 
         {phase === "ready" && (
           <div className="rg-card">

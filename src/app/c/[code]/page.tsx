@@ -67,7 +67,7 @@ function Shell({ title, titleEn, note, children }: { title: string; titleEn: str
       <div className="auth-card">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/vedank-logo.png" alt="" className="auth-logo" />
-        <div className="auth-mascot"><Mascot mood="excited" /></div>
+        <div className="auth-mascot"><Mascot pose="wave" /></div>
         <h1>{title}</h1>
         <p className="sub">{titleEn}</p>
         {note && <div className="auth-error">{note}</div>}

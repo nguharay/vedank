@@ -41,7 +41,7 @@ export function RayLanding({ enabled }: { enabled: boolean }) {
         </div>
         <div className="lp-hero-art" aria-hidden="true">
           <span className="lp-spark s1">✦</span><span className="lp-spark s2">✦</span><span className="lp-spark s3">✧</span>
-          <div className="lp-hero-mascot"><Mascot mood="excited" /></div>
+          <div className="lp-hero-mascot"><Mascot pose="wave" /></div>
         </div>
       </section>
 
@@ -79,7 +79,7 @@ export function RayLanding({ enabled }: { enabled: boolean }) {
       </section>
 
       <section className="lp-final">
-        <div className="lp-final-mascot" aria-hidden="true"><Mascot mood="happy" /></div>
+        <div className="lp-final-mascot" aria-hidden="true"><Mascot pose="point" /></div>
         <div>
           <h2>まずはゲームで遊んでみよう！</h2>
           <p>25のトピックと15以上のミニゲーム。登録なしですぐ遊べます。</p>

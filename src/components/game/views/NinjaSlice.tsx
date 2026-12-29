@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { RunResults } from "./RunResults";
 import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { Sprite } from "../Art";
+import { Mascot } from "../Mascot";
 import { fmt, haptic } from "../util";
 import type { useSound } from "../useSound";
 import { buildNinjaWave, NINJA_WAVES_PER_TIER } from "@/lib/game/minigames";
@@ -337,7 +338,7 @@ export function NinjaSlice({ lang, sound, celebrate }: Props) {
         <svg className="ninja-trail" aria-hidden="true"><polyline className="glow" ref={trailGlowRef} points="" /><polyline ref={trailRef} points="" /></svg>
         {pop && <span key={pop.k} className={`ninja-pop ${pop.cls}`} style={{ left: pop.x, top: pop.y }}>{pop.text}</span>}
         {tierBanner && <div key={tierBanner} className="sushi-levelup"><b>{ja ? `レベル ${tierBanner}！` : `Level ${tierBanner}!`}</b><span>{ja ? "計算がむずかしくなる！" : "Harder sums!"}</span></div>}
-        <span className="ninja-sensei" aria-hidden="true"><Sprite id="hero" /><em>{ja ? "きみ" : "YOU"}</em></span>
+        <span className="ninja-sensei" aria-hidden="true"><Mascot animated={false} pose="hello" className="sprite" /><em>{ja ? "きみ" : "YOU"}</em></span>
 
         {(phase === "demo" || phase === "demoNext") && (
           <div key={demoN} className="ninja-demo">

@@ -54,7 +54,7 @@ export function StoryIntro({ lang, onDone, guest = true }: { lang: "en" | "ja"; 
         {scene === 0 && (
           <>
             <span className="wi-glow" />
-            <span className="wi-buddy wave"><Mascot animated={false} mood="excited" /></span>
+            <span className="wi-buddy wave"><Mascot animated={false} pose="wave" /></span>
             <span className="wi-bubble">{ja ? "こんにちは！" : "Hello!"}</span>
             {[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={`wi-spark k${i}`}>✨</i>)}
           </>
@@ -63,7 +63,7 @@ export function StoryIntro({ lang, onDone, guest = true }: { lang: "en" | "ja"; 
           <>
             {["1", "2", "3", "5", "7", "9", "+", "×"].map((n, i) => <b key={n} className={`wi-num n${i}`}>{n}</b>)}
             {["🎮", "🏁", "ninja", "🍣", "🎈", "🪢"].map((g, i) => <i key={g} className={`wi-game g${i}`}>{g === "ninja" ? <NinjaKid /> : g}</i>)}
-            <span className="wi-buddy bob"><Mascot animated={false} mood="happy" /></span>
+            <span className="wi-buddy bob"><Mascot animated={false} pose="think" /></span>
           </>
         )}
         {scene === 2 && (
@@ -80,7 +80,7 @@ export function StoryIntro({ lang, onDone, guest = true }: { lang: "en" | "ja"; 
               <span className="wi-card-row ok">⭕ {ja ? "無料アカウント" : "Free account"}</span>
               <span className="wi-unlock">🔓</span>
             </span>
-            <span className="wi-buddy point"><Mascot animated={false} mood="happy" /></span>
+            <span className="wi-buddy point"><Mascot animated={false} pose="explain" /></span>
           </>
         )}
         {scene === 4 && (

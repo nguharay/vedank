@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { RunResults } from "./RunResults";
 import { SpeedPick, bestKeyAt, useSpeed, type Speed } from "./SpeedPick";
 import { EmojiArt, Sprite } from "../Art";
+import { Mascot } from "../Mascot";
 import { Person } from "../Person";
 import { haptic } from "../util";
 import type { useSound } from "../useSound";
@@ -180,7 +181,7 @@ export function KonbiniCashier({ lang, sound, celebrate }: Props) {
           )}
           <div className="konbini-counter">
             <span className="konbini-till" aria-hidden="true"><Sprite id="k-till" /></span>
-            <span className="konbini-clerk" aria-hidden="true"><Sprite id="hero" /></span>
+            <span className="konbini-clerk" aria-hidden="true"><Mascot animated={false} pose="hello" className="sprite" /></span>
             {q && phase === "play" && (
               <div className="konbini-items">
                 {q.items.map((it, i) => (
