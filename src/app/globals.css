@@ -4914,7 +4914,17 @@ footer .join-bar .join-bar-long{ display:none; }
 
 /* the header wordmark: "VedAnk" in the logo's lettering (Delius) and teal */
 .header-title h1.brand{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; white-space:nowrap; font-size:inherit; line-height:1; }
-.brand-sub{ white-space:nowrap; flex:0 0 auto; max-width:100%; overflow:hidden; text-overflow:ellipsis; padding-left:2px; font:800 12.5px/1.2 "M PLUS Rounded 1c","Nunito",system-ui,sans-serif; letter-spacing:.03em; text-transform:none; color:#1d6260; opacity:.9; }
+.brand-sub{ white-space:nowrap; flex:0 0 auto; max-width:100%; overflow:hidden; text-overflow:ellipsis; padding-left:2px; font:800 15px/1.2 "M PLUS Rounded 1c","Nunito",system-ui,sans-serif; letter-spacing:.03em; text-transform:none; color:#1d6260; }
+/* the line sizes itself to the room beside the numbers (--em: its length in
+   letter widths), so a long streak never cuts a page's name */
+.header-title{ container-type:inline-size; }
+.header-title .brand-sub{ font-size:clamp(10px, calc((100cqw - 4px) / var(--em, 6)), 15px); }
+@media (max-width: 430px){ header{ gap:9px; } .stats-row{ gap:5px; } .stats-row .stat{ gap:3px; padding:4px; margin:-4px -1px; } }
+/* the league table: its title and ✕ stay put while the list scrolls */
+.sheet-title-stay{ position:sticky; top:-12px; z-index:3; margin-top:-12px; padding-top:12px; background:var(--surface); gap:10px; }
+.sheet-title-stay > :first-child{ flex:1; min-width:0; }
+.sheet-x{ flex:none; width:40px; height:40px; border-radius:50%; border:0; background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:18px; font-weight:900; line-height:1; cursor:pointer; box-shadow:0 0 0 1px var(--line), 0 3px 0 var(--line); }
+.sheet-x:active{ transform:translateY(2px); }
 .brand-word{ font:400 21px/1 "Delius","Baloo 2",system-ui,sans-serif; letter-spacing:.01em; text-transform:none; color:#1d6260; -webkit-text-stroke:.7px currentColor; }
 :root[data-theme="dark"] .brand-word, :root[data-theme="dark"] .brand-sub{ color:#7fd3cd; }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .brand-word, :root:not([data-theme="light"]) .brand-sub{ color:#7fd3cd; } }
