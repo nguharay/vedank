@@ -3606,9 +3606,10 @@ export function GameApp({
         <>
           <div className="menu-overlay" onClick={() => setClassOpen(false)} />
           <div className="sheet-panel">
-            <div className="sheet-panel-title">
+            <div className="sheet-panel-title sheet-title-stay">
               <span>🏫 {ja ? "クラス" : "Class"}</span>
               <span className="sheet-panel-count">{enrolled.length}</span>
+              <button className="sheet-x" onClick={() => setClassOpen(false)} aria-label={t.share.close}>✕</button>
             </div>
 
             <div className="friend-add">
@@ -3826,9 +3827,10 @@ export function GameApp({
         <>
           <div className="menu-overlay" onClick={() => setFriendsOpen(false)} />
           <div className="sheet-panel">
-            <div className="sheet-panel-title">
+            <div className="sheet-panel-title sheet-title-stay">
               <span>👥 {lang === "ja" ? "フレンド" : "Friends"}</span>
               <span className="sheet-panel-count">{friends.length}</span>
+              <button className="sheet-x" onClick={() => setFriendsOpen(false)} aria-label={t.share.close}>✕</button>
             </div>
 
             <div className="friend-code-box">
@@ -4137,11 +4139,12 @@ export function GameApp({
         <>
           <div className="menu-overlay" onClick={() => setShopOpen(false)} />
           <div className="sheet-panel">
-            <div className="sheet-panel-title">
+            <div className="sheet-panel-title sheet-title-stay">
               <span>🛍️ {lang === "ja" ? "ショップ" : "Shop"}</span>
               <span className="sheet-panel-count mono">
                 💎 {gemBalance ?? "…"}
               </span>
+              <button className="sheet-x" onClick={() => setShopOpen(false)} aria-label={t.share.close}>✕</button>
             </div>
             {shopNote && <div className="shop-note">{shopNote}</div>}
             <div className="shop-list">
@@ -4182,9 +4185,10 @@ export function GameApp({
         <>
           <div className="menu-overlay" onClick={() => setAchievementsOpen(false)} />
           <div className="sheet-panel">
-            <div className="sheet-panel-title">
+            <div className="sheet-panel-title sheet-title-stay">
               <span>🏅 {lang === "ja" ? "実績" : "Achievements"}</span>
               <span className="sheet-panel-count">{unlockedAchievements}/{ACHIEVEMENTS.length}</span>
+              <button className="sheet-x" onClick={() => setAchievementsOpen(false)} aria-label={t.share.close}>✕</button>
             </div>
             <div className="achievements-panel">
               {ACHIEVEMENTS.map((a) => {
